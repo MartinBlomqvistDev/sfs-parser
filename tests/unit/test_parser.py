@@ -118,6 +118,84 @@ class TestChapterDetection:
         assert later.valid_from == date(2027, 1, 2)
 
 
+class TestHeadingBoundaries:
+    """Section headings belong to the paragraph below them, never to the one above."""
+
+    def test_the_next_heading_is_not_part_of_the_paragraph_above(self) -> None:
+        """Skollagen 5 kap. 11 § must not end with 'Tillfällig omplacering'."""
+        body = (
+            "5 kap. Trygghet\n\n11 § Elevens vårdnadshavare ska informeras.\n\n"
+            "Tillfällig omplacering\n\n12 § I grundskolan får en elev omplaceras.\n"
+        )
+        statute = parse_statute(build(body))
+        eleven, twelve = statute.provisions
+        assert eleven.text == "11 § Elevens vårdnadshavare ska informeras."
+        assert twelve.heading == "Tillfällig omplacering"
+
+    def test_a_heading_under_its_own_marker_is_found(self) -> None:
+        """A '/Rubriken ...' line directly above a heading opens the heading's block."""
+        body = (
+            "3 kap. Stöd\n\n3 § Text. Lag (2025:729).\n\n"
+            "/Rubriken träder i kraft I:2028-07-01/\nStandardiserade tester\n\n"
+            "4 § /Träder i kraft I:2028-07-01/\nDet ska genomföras tester.\n"
+        )
+        statute = parse_statute(build(body))
+        three, four = statute.provisions
+        assert three.text == "3 § Text. Lag (2025:729)."
+        assert four.heading == "Standardiserade tester"
+
+    def test_stacked_headings_all_leave_the_paragraph_above(self) -> None:
+        """A heading that ends, its replacement and a subheading stand above one paragraph."""
+        body = (
+            "3 kap. Stöd\n\n9 § Text.\n\n"
+            "/Rubriken upphör att gälla U:2028-07-01/\nStöd i form av extra anpassningar\n\n"
+            "/Rubriken träder i kraft I:2028-07-01/\nStödundervisning\n\n"
+            "/Rubriken träder i kraft I:2028-07-01/\n"
+            "Tillämpningsområde för bestämmelser om stödundervisning\n\n"
+            "10 § Mer text.\n"
+        )
+        statute = parse_statute(build(body))
+        nine, ten = statute.provisions
+        assert nine.text == "9 § Text."
+        assert ten.heading == "Tillämpningsområde för bestämmelser om stödundervisning"
+
+    def test_a_heading_under_a_bare_marker_does_not_date_the_paragraph_above(self) -> None:
+        """Socialtjänstlagen 34 kap. dates a heading with '/Träder i kraft .../' alone."""
+        body = (
+            "34 kap. Tillsyn\n\n12 § Rapporteringen ska göras en gång per kvartal.\n"
+            "Lag (2026:730).\n\n/Träder i kraft I:2027-07-01/\nBeslut om sanktionsavgift\n\n"
+            "13 § /Träder i kraft I:2027-07-01/\nInspektionen ska besluta.\n"
+        )
+        statute = parse_statute(build(body))
+        twelve, thirteen = statute.provisions
+        assert twelve.text.endswith("Lag (2026:730).")
+        assert twelve.valid_from is None
+        assert thirteen.heading == "Beslut om sanktionsavgift"
+        assert thirteen.valid_from == date(2027, 7, 1)
+
+    def test_a_heading_without_a_blank_line_above_it_is_found(self) -> None:
+        """Skollagen 27 kap. prints 'Sammansättning' directly under a finished sentence."""
+        body = (
+            "27 kap. Nämnder\n\n1 § Det ska finnas en nämnd,\nSkolväsendets överklagandenämnd.\n"
+            "Sammansättning\n\n2 § Nämnden ska bestå av en ordförande.\n"
+        )
+        statute = parse_statute(build(body))
+        one, two = statute.provisions
+        assert one.text.endswith("Skolväsendets överklagandenämnd.")
+        assert two.heading == "Sammansättning"
+
+    def test_a_chapter_marker_is_not_part_of_the_last_paragraph_of_the_chapter_above(
+        self,
+    ) -> None:
+        """A '/Kapitlet ...' line belongs to the chapter heading below it."""
+        body = (
+            "19 kap. Anmälan\n\n6 § Informationen ska lämnas genast. Lag (2025:1501).\n\n"
+            "/Kapitlet träder i kraft I:2027-01-02/\n20 kap. Utredning\n\n1 § Text.\n"
+        )
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].text == "6 § Informationen ska lämnas genast. Lag (2025:1501)."
+
+
 class TestBackMatter:
     """Transitional provisions and annexes after the last paragraph."""
 
