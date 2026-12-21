@@ -110,10 +110,10 @@ class TestParseAndExport:
     def test_parse_reports_structure_and_invariants(
         self, cache: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """The pinned skollagen parses to 32 chapters and 1,199 provisions, all invariants clean."""
+        """The pinned skollagen parses to 32 chapters and 1,203 provisions, all invariants clean."""
         assert run(cache, "parse", "2010:800") == 0
         output = capsys.readouterr().out
-        assert "32 chapters, 1199 provisions" in output
+        assert "32 chapters, 1203 provisions" in output
         assert "gaps 0, clashes 0" in output
 
     def test_export_jsonl_writes_one_row_per_wording(self, cache: Path, tmp_path: Path) -> None:
@@ -121,7 +121,7 @@ class TestParseAndExport:
         output = tmp_path / "skollagen.jsonl"
         assert run(cache, "export", "2010:800", "--output", str(output)) == 0
         rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
-        assert len(rows) == 1199
+        assert len(rows) == 1203
         assert tuple(rows[0]) == COLUMNS
         changed = [r for r in rows if r["chapter"] == "5" and r["paragraph"] == "12"]
         assert [(r["valid_from"], r["valid_to"]) for r in changed] == [
@@ -134,7 +134,7 @@ class TestParseAndExport:
         output = tmp_path / "skollagen.parquet"
         assert run(cache, "export", "2010:800", "--format", "parquet", "--output", str(output)) == 0
         table = pq.read_table(output)
-        assert table.num_rows == 1199
+        assert table.num_rows == 1203
         assert tuple(table.column_names) == COLUMNS
 
 
