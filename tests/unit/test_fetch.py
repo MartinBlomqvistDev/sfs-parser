@@ -9,7 +9,13 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from sfs_parser.fetch import cache_path, document_url, fetch_statute, fetch_to_cache
+from sfs_parser.fetch import (
+    cache_path,
+    cached_text,
+    document_url,
+    fetch_statute,
+    fetch_to_cache,
+)
 from sfs_parser.settings import Settings, load_settings
 
 
@@ -97,6 +103,25 @@ class TestFetch:
         settings = make_settings(tmp_path)
         path = asyncio.run(fetch_to_cache("2010:800", settings, serve("Rad ett\r\nRad två\r\n")))
         assert path.read_bytes() == "Rad ett\nRad två\n".encode()
+
+
+class TestCachedText:
+    """Reading a statute from the cache, downloading only when it is missing."""
+
+    def test_a_cached_statute_is_read_without_a_request(self, tmp_path: Path) -> None:
+        """A cached file is returned as is; the failing client is never called."""
+        settings = make_settings(tmp_path)
+        settings.cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_path("2010:800", settings.cache_dir).write_bytes(b"Cachad")
+        text = asyncio.run(cached_text("2010:800", settings, serve("", status=500)))
+        assert text == "Cachad"
+
+    def test_a_missing_statute_is_downloaded_and_cached(self, tmp_path: Path) -> None:
+        """Without a cached file the text is fetched, stored and returned."""
+        settings = make_settings(tmp_path)
+        text = asyncio.run(cached_text("2010:800", settings, serve("Skollag\r\n")))
+        assert text == "Skollag\n"
+        assert cache_path("2010:800", settings.cache_dir).exists()
 
 
 class TestSettings:

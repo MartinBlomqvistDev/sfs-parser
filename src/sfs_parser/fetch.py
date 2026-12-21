@@ -39,6 +39,18 @@ def cache_path(sfs_number: str, cache_dir: Path) -> Path:
     return cache_dir / f"sfs-{sfs_number.replace(':', '-')}.text"
 
 
+def http_client(settings: Settings) -> httpx.AsyncClient:
+    """Create the HTTP client every download uses.
+
+    Args:
+        settings: Settings holding the timeout.
+
+    Returns:
+        A client with the configured timeout that follows redirects.
+    """
+    return httpx.AsyncClient(timeout=settings.timeout_seconds, follow_redirects=True)
+
+
 async def fetch_statute(
     sfs_number: str, settings: Settings, client: httpx.AsyncClient | None = None
 ) -> str:
@@ -57,9 +69,7 @@ async def fetch_statute(
     """
     url = document_url(sfs_number, settings)
     if client is None:
-        async with httpx.AsyncClient(
-            timeout=settings.timeout_seconds, follow_redirects=True
-        ) as own_client:
+        async with http_client(settings) as own_client:
             response = await own_client.get(url)
     else:
         response = await client.get(url)
@@ -90,3 +100,22 @@ async def fetch_to_cache(
     target = cache_path(sfs_number, settings.cache_dir)
     target.write_bytes(text.replace("\r\n", "\n").encode("utf-8"))
     return target
+
+
+async def cached_text(
+    sfs_number: str, settings: Settings, client: httpx.AsyncClient | None = None
+) -> str:
+    """Return a statute's cached text, downloading it first if it is not cached.
+
+    Args:
+        sfs_number: SFS number in 'YYYY:NNN' form.
+        settings: Settings holding base URL, timeout and cache directory.
+        client: An HTTP client to use if a download is needed.
+
+    Returns:
+        The statute text with LF line endings.
+    """
+    target = cache_path(sfs_number, settings.cache_dir)
+    if not target.exists():
+        target = await fetch_to_cache(sfs_number, settings, client)
+    return target.read_bytes().decode("utf-8")
