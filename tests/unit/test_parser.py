@@ -8,6 +8,7 @@ from datetime import date
 import pytest
 
 from sfs_parser import Provision, parse_statute
+from sfs_parser.invariants import version_clashes
 from sfs_parser.parser import chapter_sort_key, find_chapter_starts
 
 _HEADER = """Testlag (2010:800)
@@ -194,6 +195,55 @@ class TestHeadingBoundaries:
         )
         statute = parse_statute(build(body))
         assert statute.provisions[0].text == "6 § Informationen ska lämnas genast. Lag (2025:1501)."
+
+
+class TestReissuedChapters:
+    """A chapter re-issued under the same designation, as skollagen 26 a kap. from 2027."""
+
+    BODY = (
+        "26 kap. Tillsyn\n\n1 § Tillsyn.\n\n"
+        "/Rubriken upphör att gälla U:2027-07-01/\n26 a kap. Behandling av personuppgifter\n\n"
+        "1 § /Ny beteckning 26 b kap. 1 § U:2027-07-01/\nDetta kapitel tillämpas.\n\n"
+        "/Kapitlet träder i kraft I:2027-07-01/\n"
+        "26 a kap. Återbetalning och återkrav av kommunala bidrag\n\n"
+        "Kapitlets innehåll\n\n1 § En kommun får besluta om återkrav.\n\n"
+        "/Rubriken träder i kraft I:2027-07-01/\n26 b kap. Behandling av personuppgifter\n\n"
+        "1 § /Träder i kraft I:2027-07-01/\nDetta kapitel tillämpas.\n\n"
+        "/Rubriken träder i kraft:2027-07-01/\nFörhållande till annan dataskyddsreglering\n\n"
+        "2 § /Träder i kraft I:2027-07-01/\nBestämmelserna kompletterar förordningen.\n\n"
+        "27 kap. Nämnder\n\n1 § Nämnd.\n"
+    )
+
+    def test_all_three_chapters_are_found_with_their_validity(self) -> None:
+        """The old 26 a kap., the new 26 a kap. and 26 b kap. each have a heading."""
+        statute = parse_statute(build(self.BODY))
+        found = [(c.designation, c.valid_from, c.valid_until) for c in statute.chapters]
+        assert found == [
+            ("26", None, None),
+            ("26 a", None, date(2027, 7, 1)),
+            ("26 a", date(2027, 7, 1), None),
+            ("26 b", date(2027, 7, 1), None),
+            ("27", None, None),
+        ]
+
+    def test_each_date_has_one_wording_per_address(self) -> None:
+        """26 a kap. 1 § changes content on 2027-07-01 with no overlap."""
+        statute = parse_statute(build(self.BODY))
+        dates = [date(2026, 12, 21), date(2027, 7, 1)]
+        assert version_clashes(statute, dates) == []
+        before = statute.in_force_on(date(2027, 6, 30))
+        after = statute.in_force_on(date(2027, 7, 1))
+        assert [p.text for p in before if p.chapter == "26 a"] == ["1 § Detta kapitel tillämpas."]
+        assert [p.text for p in after if p.chapter == "26 a"] == [
+            "1 § En kommun får besluta om återkrav."
+        ]
+
+    def test_a_heading_marker_without_its_letter_is_read(self) -> None:
+        """'/Rubriken träder i kraft:2027-07-01/' leaves out the I and still dates a heading."""
+        statute = parse_statute(build(self.BODY))
+        two = statute.find("26 b", "2")[0]
+        assert two.heading == "Förhållande till annan dataskyddsreglering"
+        assert statute.find("26 b", "1")[0].text == "1 § Detta kapitel tillämpas."
 
 
 class TestBackMatter:
