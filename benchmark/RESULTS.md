@@ -48,7 +48,7 @@ Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
 - **Clashes** counts addresses with two wordings in force on the same date.
 - **Repealed in force** counts provisions in force whose own text opens with `Har upphävts`.
 - **Back matter** counts provisions holding an `Övergångsbestämmelser` or `Bilaga` heading.
-- **Headings in text** counts provisions that end with a heading of their chapter or hold a `/Rubriken` or `/Kapitlet` line.
+- **Headings in text** counts provisions that do not end as a paragraph does, or that hold a `/Rubriken` or `/Kapitlet` line.
 - **Paragraphs in text** counts markers of other paragraphs inside a provision, the sign of a lettered paragraph or a second wording the parser did not see.
 
 ## Current text
@@ -71,15 +71,6 @@ Socialtjänstlagen and arbetsmiljölagen carry the same SFS number as their pinn
 
 ## Baseline: the parser as ported
 
-Recorded 2026-12-21 on the pinned corpus, before any defect was fixed: **93 of 93** checks passed on skollagen (59 ground truth, 34 invariants), with 2,146 provisions and no gaps or clashes across the six statutes. Only the gap and clash invariants existed then. Run on the parser as ported, the invariants added since find 6 repealed in force, 6 back matter, 997 headings in text and 7 paragraphs in text.
+Recorded 2026-12-21 on the pinned corpus, before any defect was fixed: **93 of 93** checks passed on skollagen (59 ground truth, 34 invariants), with 2,146 provisions and no gaps or clashes across the six statutes. Only the gap and clash invariants existed then. Run on the parser as ported, the invariants added since find 6 repealed in force, 6 back matter, 1,119 headings in text and 7 paragraphs in text.
 
-Every check passed, and the parser was still wrong in ways those checks could not see. Each defect below has its issue, its fix and, where it could be measured, the invariant that now catches it. The figures are the invariant's count with that one defect present.
-
-| Issue | Defect | How it shows |
-|---|---|---|
-| [#3](https://github.com/MartinBlomqvistDev/sfs-parser/issues/3) | On Windows, fetched text was written with an extra carriage return on every line | Today's skollagen lost 28 kap.; the pinned texts use LF and never showed it |
-| [#4](https://github.com/MartinBlomqvistDev/sfs-parser/issues/4) | A repeal written without parentheses was read as law in force | Repealed in force: 6 (skollagen 7 kap. 11 a and 11 b §§ on three dates) |
-| [#5](https://github.com/MartinBlomqvistDev/sfs-parser/issues/5) | The last paragraph of each statute absorbed the transitional provisions and annexes | Back matter: 6, one per statute |
-| [#6](https://github.com/MartinBlomqvistDev/sfs-parser/issues/6) | Each paragraph ended with the heading of the next section | Headings in text: 1,033 provisions |
-| [#7](https://github.com/MartinBlomqvistDev/sfs-parser/issues/7) | The citation gave a wording's end date as its last day in force, one day late | A unit test; no invariant reads citations |
-| [#8](https://github.com/MartinBlomqvistDev/sfs-parser/issues/8) | A re-issued chapter was folded into the one before it | Today's skollagen: 6 clashes on 2026-12-21 and 3 headings in text |
+Every check passed, and the parser was still wrong in ways those checks could not see. [docs/METHOD.md](../docs/METHOD.md#in-this-repository) lists each defect with its issue and how it shows.
