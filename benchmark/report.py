@@ -52,18 +52,19 @@ def statute_table(rows: list[StatuteSummary]) -> str:
     """
     lines = [
         "| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps "
-        "| Clashes |",
-        "|---|---|---:|---:|---:|---:|---:|---:|",
+        "| Clashes | Repealed in force |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     lines.extend(
         f"| {row.short_title} ({row.sfs_number}) | {row.amended_through} | {row.chapters} "
         f"| {row.provisions} | {row.multi_wording} | {row.repealed} | {len(row.gaps)} "
-        f"| {len(row.clashes)} |"
+        f"| {len(row.clashes)} | {len(row.repealed_in_force)} |"
         for row in rows
     )
     lines.append(
         f"| **Total** | | | **{sum(r.provisions for r in rows)}** | | "
-        f"| **{sum(len(r.gaps) for r in rows)}** | **{sum(len(r.clashes) for r in rows)}** |"
+        f"| **{sum(len(r.gaps) for r in rows)}** | **{sum(len(r.clashes) for r in rows)}** "
+        f"| **{sum(len(r.repealed_in_force) for r in rows)}** |"
     )
     return "\n".join(lines)
 

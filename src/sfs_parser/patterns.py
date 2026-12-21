@@ -98,6 +98,17 @@ REPEALED = re.compile(
     re.VERBOSE,
 )
 
+# The opening of any paragraph that says it has been repealed, however the act is
+# written. Looser than REPEALED on purpose: the invariant that uses it must catch
+# forms the parser does not know.
+REPEAL_SENTENCE = re.compile(
+    r"""
+    ^\d+(?:[ ][a-z])?[ ]§\s+  # the paragraph designation that opens the text
+    Har[ ]upphävts            # 'has been repealed'
+    """,
+    re.VERBOSE,
+)
+
 # The amending act printed at the end of a provision, such as 'Lag (2026:1198).'.
 # Requiring the capitalised word avoids matching a cited statute such as
 # 'socialtjänstlagen (2025:400)'.

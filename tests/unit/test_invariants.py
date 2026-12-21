@@ -5,7 +5,12 @@
 from datetime import date
 
 from sfs_parser import parse_statute
-from sfs_parser.invariants import missing_paragraphs, paragraph_gaps, version_clashes
+from sfs_parser.invariants import (
+    missing_paragraphs,
+    paragraph_gaps,
+    repealed_in_force,
+    version_clashes,
+)
 
 _HEADER = "Testlag (2010:800)\n\nSFS nr:     2010:800\nÄndrad:     t.o.m. SFS 2026:1621\n\n"
 
@@ -28,6 +33,22 @@ class TestParagraphGaps:
         """The implicit chapter of a chapterless statute is checked too."""
         statute = parse_statute(_HEADER + "1 § Ett.\n\n3 § Tre.\n")
         assert paragraph_gaps(statute) == ["missing §§ [2]"]
+
+
+class TestRepealedInForce:
+    """Provisions that say they are repealed but are read as law in force."""
+
+    def test_reports_a_repeal_form_the_parser_does_not_know(self) -> None:
+        """A repeal by förordning is not read as one, and the invariant says so."""
+        body = "5 kap. Test\n\n5 § Har upphävts genom förordning (2020:1).\n"
+        statute = parse_statute(_HEADER + body)
+        assert statute.provisions[0].repealed_by is None
+        assert repealed_in_force(statute, [date(2026, 8, 26)]) == ["2026-08-26: 5 kap. 5 §"]
+
+    def test_a_repeal_the_parser_reads_is_not_reported(self) -> None:
+        """A repealed paragraph is not in force, so nothing is reported."""
+        statute = parse_statute(_HEADER + "5 kap. Test\n\n5 § Har upphävts genom lag (2015:73).\n")
+        assert repealed_in_force(statute, [date(2026, 8, 26)]) == []
 
 
 class TestVersionClashes:
