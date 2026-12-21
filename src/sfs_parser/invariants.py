@@ -6,6 +6,7 @@
 from collections import Counter, defaultdict
 from datetime import date
 
+from sfs_parser import patterns
 from sfs_parser.parser import chapter_sort_key
 from sfs_parser.statute import Statute
 
@@ -83,6 +84,28 @@ def paragraph_gaps(statute: Statute) -> list[str]:
         f"{chapter} kap.: missing §§ {missing}" if chapter else f"missing §§ {missing}"
         for chapter, missing in missing_paragraphs(statute).items()
         if missing
+    ]
+
+
+def repealed_in_force(statute: Statute, dates: list[date]) -> list[str]:
+    """Find provisions in force whose own text says they have been repealed.
+
+    The test is looser than the parser's repeal rule: any paragraph opening with
+    'Har upphävts' counts, whatever follows, so a repeal written in a form the
+    parser does not know is caught here instead of being reported as law.
+
+    Args:
+        statute: The parsed statute.
+        dates: The dates to test.
+
+    Returns:
+        One description per such provision and date, e.g. '2026-08-26: 7 kap. 11 a §'.
+    """
+    return [
+        f"{when.isoformat()}: {_address(provision.chapter, provision.paragraph)}"
+        for when in dates
+        for provision in statute.in_force_on(when)
+        if patterns.REPEAL_SENTENCE.match(provision.text)
     ]
 
 

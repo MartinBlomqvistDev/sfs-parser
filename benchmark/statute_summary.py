@@ -19,3 +19,6 @@ class StatuteSummary(BaseModel):
     repealed: int = Field(ge=0, description="Provisions read as repealed")
     gaps: list[str] = Field(description="Chapters with a missing paragraph number")
     clashes: list[str] = Field(description="Addresses with two wordings in force on one date")
+    repealed_in_force: list[str] = Field(
+        description="Provisions in force whose own text says they have been repealed"
+    )
