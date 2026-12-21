@@ -110,6 +110,10 @@ class Provision(BaseModel):
     def citation(self, statute_title: str, sfs_number: str) -> str:
         """Build a citation string for this provision.
 
+        The dates are stated in the statute's own terms. A wording is in force
+        from ``valid_from`` and stops applying on ``valid_until``, so its last
+        day in force is the day before ``valid_until``.
+
         Args:
             statute_title: Short title of the statute, e.g. 'skollagen'.
             sfs_number: The statute's own SFS number, e.g. '2010:800'.
@@ -117,7 +121,7 @@ class Provision(BaseModel):
         Returns:
             A citation naming chapter, paragraph, statute, amending act and
             validity, e.g. ``5 kap. 12 § skollagen (2010:800), lydelse enligt
-            lag (2026:1198), gäller t.o.m. 2028-07-01``.
+            lag (2026:1198), upphör att gälla 2028-07-01``.
         """
         address = (
             f"{self.chapter} kap. {self.paragraph} §" if self.chapter else f"{self.paragraph} §"
@@ -128,5 +132,5 @@ class Provision(BaseModel):
         if self.valid_from:
             parts.append(f"i kraft fr.o.m. {self.valid_from.isoformat()}")
         if self.valid_until:
-            parts.append(f"gäller t.o.m. {self.valid_until.isoformat()}")
+            parts.append(f"upphör att gälla {self.valid_until.isoformat()}")
         return ", ".join(parts)

@@ -394,8 +394,31 @@ class TestCitation:
         )
         assert provision.citation("skollagen", "2010:800") == (
             "5 kap. 12 § skollagen (2010:800), lydelse enligt lag (2026:1198), "
-            "gäller t.o.m. 2028-07-01"
+            "upphör att gälla 2028-07-01"
         )
+
+    def test_the_cited_dates_match_the_days_in_force(self) -> None:
+        """'Upphör att gälla' names the first day out of force, 'i kraft fr.o.m.' the first in."""
+        earlier = Provision(
+            chapter="5",
+            chapter_title="Trygghet",
+            paragraph="12",
+            text="12 § Särskild undervisningsgrupp.",
+            valid_until=date(2028, 7, 1),
+        )
+        later = earlier.model_copy(
+            update={
+                "text": "12 § Mindre undervisningsgrupp.",
+                "valid_from": date(2028, 7, 1),
+                "valid_until": None,
+            }
+        )
+        assert earlier.citation("skollagen", "2010:800").endswith("upphör att gälla 2028-07-01")
+        assert later.citation("skollagen", "2010:800").endswith("i kraft fr.o.m. 2028-07-01")
+        assert earlier.is_in_force_on(date(2028, 6, 30))
+        assert not earlier.is_in_force_on(date(2028, 7, 1))
+        assert later.is_in_force_on(date(2028, 7, 1))
+        assert not later.is_in_force_on(date(2028, 6, 30))
 
     def test_citation_omits_the_chapter_for_a_chapterless_statute(self) -> None:
         """A statute without chapters is cited by paragraph alone."""
