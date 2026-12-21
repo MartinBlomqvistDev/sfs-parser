@@ -84,6 +84,30 @@ CHAPTER_VALIDITY = re.compile(
     re.VERBOSE,
 )
 
+# A section heading's own validity marker, on the line directly above the heading.
+# It carries no blank line between itself and the heading, so it has to count as
+# the opener of the heading's block.
+HEADING_VALIDITY = re.compile(
+    r"""
+    ^/Rubriken[ ]
+    (träder[ ]i[ ]kraft|upphör[ ]att[ ]gälla)   # which way the change goes
+    \s+([UI])                                   # U for upphör, I for ikraftträdande
+    [: ](\d{4}-\d{2}-\d{2})                     # separator, then the ISO date
+    /\s*$                                       # nothing else on the line
+    """,
+    re.VERBOSE,
+)
+
+# Any chapter or section heading marker line, however it is worded. Looser than
+# the two patterns above on purpose: the invariant that uses it must catch marker
+# lines the parser does not know.
+HEADING_MARKER_LINE = re.compile(
+    r"""
+    ^/(?:Rubriken|Kapitlet)[ ]  # a heading-level marker opens the line
+    """,
+    re.VERBOSE,
+)
+
 # A repealed paragraph keeps its number and carries only this sentence, with no
 # validity marker. Most print the act in parentheses, '(2015:73).', but some do
 # not: skollagen 7 kap. 11 a § reads 'Har upphävts genom lag 2025:729'. Anchoring
