@@ -1,5 +1,5 @@
-# Settings for the benchmark run. The probe dates straddle the 2028-07-01
-# changeover in skollagen's school-support reform, so the version invariant tests
+# Settings for the benchmark run. The dates tested straddle the 2028-07-01
+# changeover in skollagen's school-support reform, so the clash invariant tests
 # both the wordings that end and the wordings that begin on that date.
 
 ground_truth_statute: "2010:800"
