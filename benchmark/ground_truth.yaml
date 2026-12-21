@@ -1,12 +1,12 @@
 # Ground truth for the benchmark: skollagen (2010:800) as amended through SFS
 # 2026:1621, the consolidation pinned in corpus/sfs-2010-800.text.gz.
 #
-# The eight provisions below were established by reading the consolidated text by
-# hand, while answering legal questions about the statute, before the parser was
-# written. The chapter list was completed afterwards: the hand reading counted 29
-# chapters, and the parser's invariants found the three lettered chapters and the
-# repealed 9 kap. Both are checked against the statute text, not against the
-# parser's output.
+# The eight provisions below were read from the consolidated text by hand. Four of
+# them (5 kap. 12 and 24 §§, 28 kap. 18 §, 1 kap. 4 §) are cited in notes on the
+# statute written the day before the parser; this file was written while the parser
+# was being built. The chapter list was completed later: the hand reading counted
+# 29 chapters, and the parser's invariants found the three lettered chapters and
+# the repealed 9 kap. Both were checked by reading the statute text.
 #
 # Fields:
 #   chapter, paragraph : the citable address
