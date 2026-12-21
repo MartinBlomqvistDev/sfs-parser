@@ -129,6 +129,33 @@ def back_matter_in_provisions(statute: Statute) -> list[str]:
     ]
 
 
+def headings_in_text(statute: Statute) -> list[str]:
+    """Find provisions whose text ends with a section heading or holds a heading marker.
+
+    A heading belongs above the paragraph it introduces. Read into the paragraph
+    before it, the heading is quoted as if it were law. The test compares each
+    provision's last line with every heading found in its chapter, and looks for
+    '/Rubriken' and '/Kapitlet' marker lines anywhere in the text.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        One description per such provision, e.g. '5 kap. 11 §'.
+    """
+    chapter_headings: dict[str, set[str]] = defaultdict(set)
+    for provision in statute.provisions:
+        if provision.heading:
+            chapter_headings[provision.chapter].add(provision.heading)
+    found: list[str] = []
+    for provision in statute.provisions:
+        lines = [line.strip() for line in provision.text.split("\n")]
+        ends_with_heading = lines[-1] in chapter_headings[provision.chapter]
+        if ends_with_heading or any(patterns.HEADING_MARKER_LINE.match(line) for line in lines):
+            found.append(_address(provision.chapter, provision.paragraph))
+    return found
+
+
 def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
     """Run every invariant on one statute.
 
@@ -145,6 +172,7 @@ def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
         "Clashes": version_clashes(statute, dates),
         "Repealed in force": repealed_in_force(statute, dates),
         "Back matter": back_matter_in_provisions(statute),
+        "Headings in text": headings_in_text(statute),
     }
 
 

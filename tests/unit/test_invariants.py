@@ -8,6 +8,7 @@ from sfs_parser import Provision, Statute, parse_statute
 from sfs_parser.invariants import (
     all_violations,
     back_matter_in_provisions,
+    headings_in_text,
     missing_paragraphs,
     paragraph_gaps,
     repealed_in_force,
@@ -77,7 +78,41 @@ class TestBackMatterInProvisions:
             "Clashes": [],
             "Repealed in force": [],
             "Back matter": [],
+            "Headings in text": [],
         }
+
+
+class TestHeadingsInText:
+    """Section headings or heading markers read into a paragraph's text."""
+
+    def test_reports_a_paragraph_ending_with_the_next_heading(self) -> None:
+        """11 § ends with the heading that 12 § sits under."""
+        eleven = Provision(
+            chapter="5",
+            chapter_title="Trygghet",
+            paragraph="11",
+            text="11 § Text.\n\nTillfällig omplacering",
+        )
+        twelve = Provision(
+            chapter="5",
+            chapter_title="Trygghet",
+            paragraph="12",
+            heading="Tillfällig omplacering",
+            text="12 § Text.",
+        )
+        statute = Statute(sfs_number="2010:800", title="Testlag", provisions=[eleven, twelve])
+        assert headings_in_text(statute) == ["5 kap. 11 §"]
+
+    def test_reports_a_heading_marker_in_the_text(self) -> None:
+        """A '/Rubriken' line inside a paragraph is reported."""
+        provision = Provision(
+            chapter="3",
+            chapter_title="Stöd",
+            paragraph="3",
+            text="3 § Text.\n\n/Rubriken träder i kraft I:2028-07-01/",
+        )
+        statute = Statute(sfs_number="2010:800", title="Testlag", provisions=[provision])
+        assert headings_in_text(statute) == ["3 kap. 3 §"]
 
 
 class TestVersionClashes:
