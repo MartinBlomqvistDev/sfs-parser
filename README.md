@@ -30,7 +30,7 @@ Six statutes, pinned as riksdagen served them in August 2026 and verified by che
 
 A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
 
-Skollagen is also checked against a ground truth. All 98 checks pass: 59 against facts read by hand and 39 invariant checks. The eight provisions in the ground truth were read in the statute before the parser existed. Its chapter list was completed afterwards, when the invariants found chapters the hand reading had missed.
+Skollagen is also checked against a ground truth. All 98 checks pass: 59 against facts read by hand and 39 invariant checks. The ground truth was read from the statute text by hand. Four of its eight provisions are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the hand reading had missed.
 
 On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,217 provisions.
 
