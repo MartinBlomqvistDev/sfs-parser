@@ -133,9 +133,11 @@ def headings_in_text(statute: Statute) -> list[str]:
     """Find provisions whose text ends with a section heading or holds a heading marker.
 
     A heading belongs above the paragraph it introduces. Read into the paragraph
-    before it, the heading is quoted as if it were law. The test compares each
-    provision's last line with every heading found in its chapter, and looks for
-    '/Rubriken' and '/Kapitlet' marker lines anywhere in the text.
+    before it, the heading is quoted as if it were law. A paragraph ends with a
+    full stop, a colon or a closing parenthesis and a heading does not, so the test
+    needs no help from the headings the parser found. A repeal sentence may lack
+    its full stop and is let through. The test also looks for '/Rubriken' and
+    '/Kapitlet' marker lines anywhere in the text.
 
     Args:
         statute: The parsed statute.
@@ -143,15 +145,12 @@ def headings_in_text(statute: Statute) -> list[str]:
     Returns:
         One description per such provision, e.g. '5 kap. 11 §'.
     """
-    chapter_headings: dict[str, set[str]] = defaultdict(set)
-    for provision in statute.provisions:
-        if provision.heading:
-            chapter_headings[provision.chapter].add(provision.heading)
     found: list[str] = []
     for provision in statute.provisions:
+        is_repeal = "\n" not in provision.text and patterns.REPEAL_SENTENCE.match(provision.text)
+        ends_as_heading = not is_repeal and not provision.text.endswith((".", ":", ")"))
         lines = [line.strip() for line in provision.text.split("\n")]
-        ends_with_heading = lines[-1] in chapter_headings[provision.chapter]
-        if ends_with_heading or any(patterns.HEADING_MARKER_LINE.match(line) for line in lines):
+        if ends_as_heading or any(patterns.HEADING_MARKER_LINE.match(line) for line in lines):
             found.append(_address(provision.chapter, provision.paragraph))
     return found
 

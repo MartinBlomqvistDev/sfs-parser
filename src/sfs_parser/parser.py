@@ -15,8 +15,6 @@ from sfs_parser.statute import Statute
 # A chapter title that ends this way is a cross-reference fragment, not a heading.
 _CROSS_REFERENCE_ENDINGS = (",", " eller", " och", " samt")
 
-_MAX_HEADING_LENGTH = 120
-
 
 def chapter_sort_key(designation: str) -> tuple[int, str]:
     """Return a sortable key for a chapter designation.
@@ -368,67 +366,74 @@ def _has_marker_above(lines: list[str], index: int) -> bool:
     return is_bare_marker and (index < 2 or not lines[index - 2].strip())
 
 
-def _is_section_heading(lines: list[str], index: int, nearest: bool) -> bool:
-    """Return True if a line reads as a section heading.
+def _reads_as_heading(text: str) -> bool:
+    """Return True if a block of text has the shape of a heading.
 
-    A section heading is a short line that opens a block, does not end like a
-    sentence or a list item, and is not itself a paragraph marker. The heading
-    nearest a paragraph is also accepted directly under a finished sentence:
-    riksdagen's text leaves out the blank line in a few places, as above
-    'Sammansättning' in skollagen 27 kap.
+    A heading opens with a capital letter and does not end like a sentence or a
+    list item. A paragraph marker opens with a digit and a validity marker with a
+    slash, so neither passes.
+
+    Args:
+        text: The block, with its lines joined.
+
+    Returns:
+        True when the text can be a heading.
+    """
+    return text[:1].isupper() and not text.endswith((".", ",", ":"))
+
+
+def _opens_heading(lines: list[str], index: int) -> bool:
+    """Return True if a heading can start on this line.
 
     Args:
         lines: All lines of the document.
-        index: Index of the line to test.
-        nearest: True for the first non-blank line above the paragraph marker.
+        index: Index of the line, which must not be the first of the document.
 
     Returns:
-        True when the line has the shape of a section heading.
+        True after a blank line, a heading's validity marker or a finished sentence.
     """
-    candidate = lines[index].strip()
-    if not candidate or len(candidate) > _MAX_HEADING_LENGTH:
-        return False
-    if patterns.PARAGRAPH.match(lines[index]) is not None or _is_heading_marker(candidate):
-        return False
-    if patterns.VALIDITY.fullmatch(candidate) is not None:
-        return False
-    if candidate.endswith((".", ",", ":", "§")):
-        return False
-    if _blank_before(lines, index) or _has_marker_above(lines, index):
-        return True
-    return nearest and lines[index - 1].strip().endswith(".")
+    above = lines[index - 1].strip()
+    return not above or above.endswith(".") or _has_marker_above(lines, index)
 
 
-def _headings_above(lines: list[str], paragraph_index: int, floor: int) -> tuple[int, str | None]:
-    """Find the section headings directly above a paragraph marker.
+def _headings_above(lines: list[str], boundary: int, floor: int) -> tuple[int, str | None]:
+    """Find the headings directly above a paragraph marker or a chapter's end.
+
+    A heading is one or more lines that open a block. Riksdagen's text leaves out
+    the blank line in a few places, as above 'Sammansättning' in skollagen 27 kap.,
+    so a heading may also start directly under a finished sentence.
 
     Headings can stack: a heading that stops applying, the one that replaces it
     and a subheading can all stand above one paragraph, each under its own
-    '/Rubriken ...' marker. The whole stack belongs to the paragraph below it, not
-    to the text of the paragraph above it.
+    '/Rubriken ...' marker. The whole stack belongs to what follows it, not to the
+    text of the paragraph above it.
 
     Args:
         lines: All lines of the document.
-        paragraph_index: Line index of the paragraph marker.
+        boundary: Line index of the paragraph marker, or one past the chapter.
         floor: Line index at or below which not to scan, normally the chapter start.
 
     Returns:
-        The line index where the stack begins, which is ``paragraph_index`` when
-        there is no heading, and the heading nearest the paragraph, or None.
+        The line index where the stack begins, which is ``boundary`` when there is
+        no heading, and the heading nearest the boundary, or None.
     """
-    top = paragraph_index
+    top = boundary
     nearest: str | None = None
-    cursor = paragraph_index - 1
+    cursor = boundary - 1
     while True:
         while cursor > floor and not lines[cursor].strip():
             cursor -= 1
-        if cursor <= floor or not _is_section_heading(lines, cursor, nearest is None):
+        first = cursor
+        while first > floor and not _opens_heading(lines, first):
+            first -= 1
+        # A block that reaches the floor is the chapter's own heading.
+        if first <= floor:
             return top, nearest
-        if nearest is None:
-            nearest = lines[cursor].strip()
-        top = cursor
-        if cursor - 1 > floor and _has_marker_above(lines, cursor):
-            top = cursor - 1
+        heading = " ".join(line.strip() for line in lines[first : cursor + 1])
+        if not _reads_as_heading(heading):
+            return top, nearest
+        nearest = nearest or heading
+        top = first - 1 if _has_marker_above(lines, first) else first
         cursor = top - 1
 
 
@@ -445,12 +450,15 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
     """
     provisions: list[Provision] = []
     paragraph_starts = find_paragraph_starts(lines, start.line + 1, end)
-    # Each paragraph's text ends where the headings of the next paragraph begin.
+    # Each paragraph's text ends where the headings of the next paragraph begin. The
+    # last one ends above a division heading that introduces the next chapter.
     headings = [_headings_above(lines, index, start.line) for index, _ in paragraph_starts]
 
     for offset, (paragraph_index, designation) in enumerate(paragraph_starts):
         is_final = offset + 1 == len(paragraph_starts)
-        body_end = end if is_final else headings[offset + 1][0]
+        body_end = (
+            _headings_above(lines, end, paragraph_index)[0] if is_final else headings[offset + 1][0]
+        )
         block = "\n".join(lines[paragraph_index:body_end])
         valid_from, valid_until = _parse_validity(block)
         # A chapter-level interval applies to any paragraph that does not set its own.
