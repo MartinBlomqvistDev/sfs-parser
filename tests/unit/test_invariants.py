@@ -45,11 +45,16 @@ class TestRepealedInForce:
     """Provisions that say they are repealed but are read as law in force."""
 
     def test_reports_a_repeal_form_the_parser_does_not_know(self) -> None:
-        """A repeal by förordning is not read as one, and the invariant says so."""
-        body = "5 kap. Test\n\n5 § Har upphävts genom förordning (2020:1).\n"
+        """A repeal sentence that also gives a date is not read, and the invariant says so."""
+        body = "5 kap. Test\n\n5 § Har upphävts den 1 juli 2020 genom lag (2020:1).\n"
         statute = parse_statute(_HEADER + body)
         assert statute.provisions[0].repealed_by is None
         assert repealed_in_force(statute, [date(2026, 8, 26)]) == ["2026-08-26: 5 kap. 5 §"]
+
+    def test_a_condition_that_opens_with_the_same_words_is_not_reported(self) -> None:
+        """'Har uppgifter lämnats ...' is a rule, not a repeal."""
+        body = "5 kap. Test\n\n5 § Har uppgifter lämnats enligt lagen (2020:1), gäller detta.\n"
+        assert repealed_in_force(parse_statute(_HEADER + body), [date(2026, 8, 26)]) == []
 
     def test_a_repeal_the_parser_reads_is_not_reported(self) -> None:
         """A repealed paragraph is not in force, so nothing is reported."""

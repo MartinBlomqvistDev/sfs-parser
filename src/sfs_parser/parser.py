@@ -253,17 +253,25 @@ def _parse_validity(block: str) -> tuple[date | None, date | None]:
     return valid_from, valid_until
 
 
-def _parse_renumbering(block: str) -> str | None:
-    """Return the address this paragraph is renumbered to, if any.
+def _parse_renumbering(block: str, text: str) -> tuple[str | None, str | None]:
+    """Return the address this paragraph is renumbered to and the act that moved it.
+
+    A move still to come is a marker with a date. A move that has taken effect is
+    a sentence that names the act, and is all that is left at the old address.
 
     Args:
-        block: The provision text.
+        block: The raw provision text, with its markers.
+        text: The provision text with validity markers stripped.
 
     Returns:
-        The new address, e.g. '12 kap. 7 c §', or None.
+        The new address, e.g. '12 kap. 7 c §', and the act, e.g. '2026:1198'. The
+        act is None for a move still to come, and both are None without a move.
     """
-    match = patterns.RENUMBER.search(block)
-    return match.group(1).strip() if match else None
+    coming = patterns.RENUMBER.search(block)
+    if coming:
+        return coming.group(1).strip(), None
+    done = patterns.RENUMBERED.match(text)
+    return (" ".join(done.group(1).split()), done.group(2)) if done else (None, None)
 
 
 def _parse_undetermined_entry(block: str) -> bool:
@@ -472,6 +480,7 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
             heading = provisions[-1].heading
 
         text = _clean_text(block)
+        renumbered_to, renumbered_by = _parse_renumbering(block, text)
         provisions.append(
             Provision(
                 chapter=start.designation,
@@ -481,7 +490,8 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
                 text=text,
                 amended_by=_parse_amendment(block),
                 repealed_by=_parse_repeal(text),
-                renumbered_to=_parse_renumbering(block),
+                renumbered_to=renumbered_to,
+                renumbered_by=renumbered_by,
                 entry_undetermined=_parse_undetermined_entry(block),
                 valid_from=valid_from,
                 valid_until=valid_until,

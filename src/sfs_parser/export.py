@@ -21,6 +21,8 @@ COLUMNS = (
     "text",
     "amended_by",
     "repealed_by",
+    "renumbered_to",
+    "renumbered_by",
     "valid_from",
     "valid_to",
     "date_undetermined",
@@ -38,7 +40,8 @@ def export_rows(statute: Statute) -> list[Row]:
     when the text gives no date: in force since before the consolidation, or
     with no end in sight. ``date_undetermined`` is true for a wording that enters
     into force on a day the government has yet to set; it has no ``valid_from``
-    either, but it is not in force on any date.
+    either, but it is not in force on any date. Nor is a paragraph with
+    ``repealed_by`` or ``renumbered_by`` set.
 
     Args:
         statute: The parsed statute.
@@ -58,6 +61,8 @@ def export_rows(statute: Statute) -> list[Row]:
             "text": provision.text,
             "amended_by": provision.amended_by,
             "repealed_by": provision.repealed_by,
+            "renumbered_to": provision.renumbered_to,
+            "renumbered_by": provision.renumbered_by,
             "valid_from": provision.valid_from.isoformat() if provision.valid_from else None,
             "valid_to": provision.valid_until.isoformat() if provision.valid_until else None,
             "date_undetermined": provision.entry_undetermined,

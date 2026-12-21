@@ -48,8 +48,16 @@ class Provision(BaseModel):
     renumbered_to: str | None = Field(
         default=None,
         description=(
-            "Address this paragraph is renumbered to, e.g. '12 kap. 7 c §'. The old address "
-            "stops being valid on the marker's date even though the text lives on."
+            "Address this paragraph is renumbered to, e.g. '12 kap. 7 c §'; without a chapter "
+            "it is in the same chapter. The old address stops being valid on ``valid_until``, "
+            "or already has when ``renumbered_by`` is set."
+        ),
+    )
+    renumbered_by: str | None = Field(
+        default=None,
+        description=(
+            "SFS number of the act that has moved this paragraph to ``renumbered_to``. The old "
+            "address then holds only a note saying so, and is not in force on any date."
         ),
     )
     entry_undetermined: bool = Field(
@@ -88,10 +96,10 @@ class Provision(BaseModel):
         """Return True if this wording is in force on the given date.
 
         A provision with neither marker is treated as in force, which is how the
-        consolidated text represents an unamended paragraph. A repealed paragraph
-        is never in force: the consolidated text names the repealing act but not
-        the date the repeal took effect, so historical questions about when it
-        stopped applying cannot be answered.
+        consolidated text represents an unamended paragraph. A paragraph that has
+        been repealed or renumbered is never in force at its address: the text
+        names the act but not the date it took effect, so historical questions
+        about when it stopped applying cannot be answered.
 
         Args:
             when: The date to test.
@@ -99,7 +107,7 @@ class Provision(BaseModel):
         Returns:
             True when ``when`` falls inside this provision's validity interval.
         """
-        if self.repealed_by is not None:
+        if self.repealed_by is not None or self.renumbered_by is not None:
             return False
         if self.entry_undetermined:
             return False
@@ -131,8 +139,12 @@ class Provision(BaseModel):
             parts.append(f"lydelse enligt lag ({self.amended_by})")
         if self.repealed_by:
             parts.append(f"upphävd genom lag ({self.repealed_by})")
+        if self.renumbered_by:
+            parts.append(f"har betecknats {self.renumbered_to} enligt lag ({self.renumbered_by})")
         if self.valid_from:
             parts.append(f"i kraft fr.o.m. {self.valid_from.isoformat()}")
-        if self.valid_until:
+        if self.valid_until and self.renumbered_to:
+            parts.append(f"betecknas {self.renumbered_to} fr.o.m. {self.valid_until.isoformat()}")
+        elif self.valid_until:
             parts.append(f"upphör att gälla {self.valid_until.isoformat()}")
         return ", ".join(parts)

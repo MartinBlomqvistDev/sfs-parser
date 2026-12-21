@@ -440,6 +440,21 @@ class TestValidity:
         assert repealed.repealed_by == "2025:729"
         assert not repealed.is_in_force_on(date(2026, 12, 21))
 
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            "har upphävts genom lag (2000:764).",
+            "Har upphävts  genom lag (2000:764).",
+            "Har upphört att gälla enligt lag (2000:764).",
+            "Har upphävts genom förordning (2000:764).",
+        ],
+    )
+    def test_every_printing_of_a_repeal_is_read(self, sentence: str) -> None:
+        """Arbetsmiljölagen 7 kap. 9 § opens in lower case; the rest are in other statutes."""
+        statute = parse_statute(build(f"7 kap. Tillsyn\n\n9 § {sentence}\n"))
+        assert statute.provisions[0].repealed_by == "2000:764"
+        assert statute.in_force_on(date(2026, 8, 26)) == []
+
     def test_a_repeal_sentence_later_in_the_text_does_not_repeal_the_paragraph(self) -> None:
         """Only a paragraph that opens with the repeal sentence is repealed."""
         body = (
@@ -448,6 +463,14 @@ class TestValidity:
         statute = parse_statute(build(body))
         assert statute.provisions[0].repealed_by is None
         assert statute.provisions[0].is_in_force_on(date(2026, 12, 21))
+
+    def test_a_paragraph_that_has_moved_is_not_in_force_at_its_old_address(self) -> None:
+        """Skollagen 5 kap. 4 e § holds only a note that it is now 5 kap. 4 d §."""
+        body = "5 kap. Trygghet\n\n4 e § Har betecknats 5 kap. 4 d § enligt lag (2026:1198).\n"
+        provision = parse_statute(build(body)).provisions[0]
+        assert (provision.renumbered_to, provision.renumbered_by) == ("5 kap. 4 d §", "2026:1198")
+        assert not provision.is_in_force_on(date(2026, 8, 26))
+        assert "har betecknats 5 kap. 4 d § enligt lag (2026:1198)" in provision.citation("", "")
 
     def test_an_undetermined_entry_date_is_not_treated_as_in_force(self) -> None:
         """'den dag som regeringen bestämmer' is not in force on any date."""

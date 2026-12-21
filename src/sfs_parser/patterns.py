@@ -153,28 +153,49 @@ SFS_ARGUMENT = re.compile(
 )
 
 # A repealed paragraph keeps its number and carries only this sentence, with no
-# validity marker. Most print the act in parentheses, '(2015:73).', but some do
-# not: skollagen 7 kap. 11 a § reads 'Har upphävts genom lag 2025:729'. Anchoring
-# to the paragraph's opening keeps a sentence elsewhere in the text, such as an
-# annex note absorbed into the last paragraph, from repealing that paragraph.
+# validity marker. Most print 'Har upphävts genom lag (2015:73).', but skollagen
+# 7 kap. 11 a § leaves out the parentheses and arbetsmiljölagen 7 kap. 9 § opens
+# with a lower-case letter. Other statutes print 'upphört att gälla', 'förordning'
+# and misspellings such as 'uppävts'. Anchoring to the paragraph's opening keeps a
+# sentence elsewhere in the text from repealing that paragraph.
 REPEALED = re.compile(
     r"""
-    ^\d+(?:[ ][a-z])?[ ]§\s+  # the paragraph designation that opens the text
-    Har[ ]upphävts[ ]genom[ ]lag[ ]
-    \(?(\d{4}:\d+)\)?         # the repealing act, with or without parentheses
+    ^\d+(?:[ ][a-z])?[ ]§\s+                    # the paragraph designation
+    har\s+
+    (?:up\w*vts?|upphört(?:\s+att\s+gälla)?)\s+  # 'repealed' or 'ceased to apply'
+    (?:genom|enligt)\s+(?:lag|förordning)\s+    # by an act
+    \(?(\d{4}:\d+)\)?                          # with or without parentheses
     """,
-    re.VERBOSE,
+    re.VERBOSE | re.IGNORECASE,
 )
 
-# The opening of any paragraph that says it has been repealed, however the act is
-# written. Looser than REPEALED on purpose: the invariant that uses it must catch
-# forms the parser does not know.
-REPEAL_SENTENCE = re.compile(
+# A paragraph that has already moved keeps its old number and carries only this
+# sentence: '4 e § Har betecknats 5 kap. 4 d § enligt lag (2026:1198).' The date of
+# the move is not given. A move still to come has a marker instead, see RENUMBER.
+RENUMBERED = re.compile(
     r"""
-    ^\d+(?:[ ][a-z])?[ ]§\s+  # the paragraph designation that opens the text
-    Har[ ]upphävts            # 'has been repealed'
+    ^\d+(?:[ ][a-z])?[ ]§\s+                    # the paragraph designation
+    (?:har\s+betecknats|ny\s+beteckning)\s+
+    ((?:\d+(?:\s[a-z])?\s+kap\.\s+)?           # new address; no chapter means the same one
+    \d+(?:\s[a-z])?\s+§)\s+
+    (?:genom|enligt)\s+(?:lag|förordning)\s+    # by an act
+    \((\d{4}:\d+)\)
     """,
-    re.VERBOSE,
+    re.VERBOSE | re.IGNORECASE,
+)
+
+# The opening of any paragraph whose one sentence says that it has been repealed or
+# renumbered and names an act. Looser than the two patterns above on purpose: the
+# invariant that uses it must catch forms the parser does not know.
+VACATED_SENTENCE = re.compile(
+    r"""
+    ^\d+(?:[ ][a-z])?[ ]§\s+    # the paragraph designation
+    (?:har|ny)\s+
+    (?:up+h?[äö]\w+|beteck\w+)  # any form or misspelling of the two verbs
+    [^.]*(?:\bkap\.[^.]*)?      # the rest of one sentence, with at most one 'kap.'
+    \d{4}:\d+                   # the act it names
+    """,
+    re.VERBOSE | re.IGNORECASE,
 )
 
 # The heading that ends the body of a statute: everything after it is

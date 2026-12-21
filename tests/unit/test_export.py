@@ -22,7 +22,7 @@ def in_force(row: Row, when: str) -> bool:
     Returns:
         True when the wording applies on the date.
     """
-    if row["repealed_by"] or row["date_undetermined"]:
+    if row["repealed_by"] or row["renumbered_by"] or row["date_undetermined"]:
         return False
     starts, ends = row["valid_from"], row["valid_to"]
     return (not starts or str(starts) <= when) and (not ends or when < str(ends))
