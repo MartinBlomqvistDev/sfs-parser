@@ -28,6 +28,25 @@ def short_title(statute: Statute) -> str:
     return statute.title.removesuffix(f" ({statute.sfs_number})").strip()
 
 
+def predates_wording(wording: Provision, sfs_number: str, when: date) -> bool:
+    """Return True if a date falls in a year before the act behind a wording was issued.
+
+    The text gives most wordings no first day, but an act cannot apply before the
+    year in its own SFS number. A wording without an amending act is the original
+    one, from the statute itself.
+
+    Args:
+        wording: The wording.
+        sfs_number: The statute's SFS number.
+        when: The date asked about.
+
+    Returns:
+        True when the wording cannot have applied on ``when``.
+    """
+    issued = (wording.amended_by or sfs_number).split(":")[0]
+    return when.year < int(issued)
+
+
 def lookup_report(
     statute: Statute, address: Address, when: date, today: date, source_url: str
 ) -> str:
@@ -41,8 +60,9 @@ def lookup_report(
         source_url: The riksdagen document the text came from.
 
     Returns:
-        The report. It quotes every wording in force on ``when`` verbatim, or
-        says that none is and lists the wordings the text holds.
+        The report. It quotes every wording in force on ``when`` verbatim. When
+        none is, or when the wording comes from an act of a later year, it says
+        so and lists the wordings the text holds.
 
     Raises:
         LookupError: If the statute has no paragraph at that address.
@@ -58,15 +78,22 @@ def lookup_report(
         lines.append(PAST_DATE_NOTE)
     lines.append("")
 
-    if not in_force:
-        lines.append(f"{address.label} {statute.title} is not in force on {when.isoformat()}.")
+    known = [w for w in in_force if not predates_wording(w, statute.sfs_number, when)]
+    if not known:
+        if in_force:
+            lines.append(
+                f"This text does not hold any wording of {address.label} {statute.title} "
+                f"that applied on {when.isoformat()}: what it holds was issued later."
+            )
+        else:
+            lines.append(f"{address.label} {statute.title} is not in force on {when.isoformat()}.")
         lines.append("Wordings in this text:")
         lines.extend(f"  {wording.citation(title, statute.sfs_number)}" for wording in wordings)
         return "\n".join(lines)
 
-    if len(in_force) > 1:
-        lines.append(f"Warning: {len(in_force)} wordings are in force on {when.isoformat()}.")
-    for wording in in_force:
+    if len(known) > 1:
+        lines.append(f"Warning: {len(known)} wordings are in force on {when.isoformat()}.")
+    for wording in known:
         lines.extend(_quote(wording, title, statute.sfs_number, when))
     return "\n".join(lines).rstrip()
 

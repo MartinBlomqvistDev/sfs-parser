@@ -8,6 +8,8 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import httpx
+
 from sfs_parser import patterns
 from sfs_parser.address import Address
 from sfs_parser.commands import run_export, run_fetch, run_lookup, run_parse
@@ -126,7 +128,11 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     today = datetime.now(tz=UTC).astimezone().date()
-    return COMMANDS[args.command](args, settings, today)
+    try:
+        return COMMANDS[args.command](args, settings, today)
+    except (httpx.HTTPError, ValueError) as error:
+        print(f"sfs-parser: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

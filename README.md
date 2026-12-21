@@ -73,7 +73,7 @@ To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--curr
 
 ## Limitations
 
-- **Only the current consolidation.** Riksdagen removes a wording from the text once it has stopped applying. The SFS number the text is consolidated through stays the same. A lookup for a date in the past may therefore miss the wording that applied then, and the tool says so for every past date.
+- **Only the current consolidation.** Riksdagen removes a wording from the text once it has stopped applying. The SFS number the text is consolidated through stays the same. A lookup for a date in the past may therefore miss the wording that applied then, and the tool says so for every past date. It quotes no wording for a year before the act that gave it.
 - **Repeal dates are unknown.** The text names the act that repealed or renumbered a paragraph but not the date it took effect, so the old address is treated as not in force on any date.
 - **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
 - **One heading per wording.** When a section heading changes on a date, a provision carries the heading nearest above it in the text, which may not be the one in force on the date asked.
