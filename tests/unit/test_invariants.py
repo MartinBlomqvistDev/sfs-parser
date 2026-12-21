@@ -4,8 +4,10 @@
 
 from datetime import date
 
-from sfs_parser import parse_statute
+from sfs_parser import Provision, Statute, parse_statute
 from sfs_parser.invariants import (
+    all_violations,
+    back_matter_in_provisions,
     missing_paragraphs,
     paragraph_gaps,
     repealed_in_force,
@@ -49,6 +51,33 @@ class TestRepealedInForce:
         """A repealed paragraph is not in force, so nothing is reported."""
         statute = parse_statute(_HEADER + "5 kap. Test\n\n5 § Har upphävts genom lag (2015:73).\n")
         assert repealed_in_force(statute, [date(2026, 8, 26)]) == []
+
+
+class TestBackMatterInProvisions:
+    """Transitional provisions or annexes read into a paragraph."""
+
+    def test_reports_a_paragraph_holding_an_annex(self) -> None:
+        """A provision whose text holds an annex heading is reported."""
+        provision = Provision(
+            chapter="29", chapter_title="Övrigt", paragraph="29", text="29 § Text.\n\nBilaga 1\n"
+        )
+        statute = Statute(sfs_number="2010:800", title="Testlag", provisions=[provision])
+        assert back_matter_in_provisions(statute) == ["29 kap. 29 §"]
+
+    def test_a_parsed_statute_with_back_matter_passes(self) -> None:
+        """The parser stops before the back matter, so nothing is reported."""
+        body = "1 kap. Test\n\n1 § Text.\n\n\nÖvergångsbestämmelser\n\n1. Text.\n"
+        assert back_matter_in_provisions(parse_statute(_HEADER + body)) == []
+
+    def test_all_violations_names_every_invariant(self) -> None:
+        """The combined run reports each invariant under its own name."""
+        statute = parse_statute(_HEADER + "1 kap. Test\n\n1 § Text.\n")
+        assert all_violations(statute, [date(2026, 8, 26)]) == {
+            "Gaps": [],
+            "Clashes": [],
+            "Repealed in force": [],
+            "Back matter": [],
+        }
 
 
 class TestVersionClashes:

@@ -50,22 +50,26 @@ def statute_table(rows: list[StatuteSummary]) -> str:
     Returns:
         The table, with a total row.
     """
+    names = list(rows[0].violations)
+    header = ["Statute", "t.o.m. SFS", "Chapters", "Provisions", "Multi-wording", "Repealed"]
     lines = [
-        "| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps "
-        "| Clashes | Repealed in force |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| " + " | ".join(header + names) + " |",
+        "|---|---|" + "---:|" * (len(header) - 2 + len(names)),
     ]
-    lines.extend(
-        f"| {row.short_title} ({row.sfs_number}) | {row.amended_through} | {row.chapters} "
-        f"| {row.provisions} | {row.multi_wording} | {row.repealed} | {len(row.gaps)} "
-        f"| {len(row.clashes)} | {len(row.repealed_in_force)} |"
-        for row in rows
-    )
-    lines.append(
-        f"| **Total** | | | **{sum(r.provisions for r in rows)}** | | "
-        f"| **{sum(len(r.gaps) for r in rows)}** | **{sum(len(r.clashes) for r in rows)}** "
-        f"| **{sum(len(r.repealed_in_force) for r in rows)}** |"
-    )
+    for row in rows:
+        cells = [
+            f"{row.short_title} ({row.sfs_number})",
+            str(row.amended_through),
+            str(row.chapters),
+            str(row.provisions),
+            str(row.multi_wording),
+            str(row.repealed),
+        ]
+        cells.extend(str(len(row.violations[name])) for name in names)
+        lines.append("| " + " | ".join(cells) + " |")
+    totals = ["**Total**", "", "", f"**{sum(r.provisions for r in rows)}**", "", ""]
+    totals.extend(f"**{sum(len(r.violations[name]) for r in rows)}**" for name in names)
+    lines.append("| " + " | ".join(totals) + " |")
     return "\n".join(lines)
 
 

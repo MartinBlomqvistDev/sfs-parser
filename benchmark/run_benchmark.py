@@ -19,8 +19,9 @@ from benchmark.statute_summary import StatuteSummary
 from benchmark.tally import Tally
 from sfs_parser import Statute, parse_statute
 from sfs_parser.invariants import (
+    all_violations,
+    back_matter_in_provisions,
     missing_paragraphs,
-    paragraph_gaps,
     repealed_in_force,
     version_clashes,
 )
@@ -61,9 +62,7 @@ def summarise(entry: CorpusEntry, statute: Statute, dates: list[date]) -> Statut
         provisions=len(statute.provisions),
         multi_wording=sum(1 for count in addresses.values() if count > 1),
         repealed=sum(1 for p in statute.provisions if p.repealed_by),
-        gaps=paragraph_gaps(statute),
-        clashes=version_clashes(statute, dates),
-        repealed_in_force=repealed_in_force(statute, dates),
+        violations=all_violations(statute, dates),
     )
 
 
@@ -95,6 +94,8 @@ def check_ground_truth(
     for when in dates:
         repealed = repealed_in_force(statute, [when])
         invariants.check(not repealed, f"repealed but in force: {repealed[:3]}")
+    absorbed = back_matter_in_provisions(statute)
+    invariants.check(not absorbed, f"back matter read into {absorbed}")
     return ground_truth, invariants
 
 
@@ -125,8 +126,8 @@ def run(corpus: list[CorpusEntry], truth: dict[str, Any], config: dict[str, Any]
     ground_truth, invariants = tallies
     failures.extend(ground_truth.failures + invariants.failures)
     for row in rows:
-        violations = row.gaps + row.clashes + row.repealed_in_force
-        failures.extend(f"{row.short_title}: {item}" for item in violations)
+        for name, violations in row.violations.items():
+            failures.extend(f"{row.short_title}: {name.lower()}: {item}" for item in violations)
 
     print("## Ground truth: skollagen (2010:800)\n")
     print(ground_truth_table(ground_truth, invariants))

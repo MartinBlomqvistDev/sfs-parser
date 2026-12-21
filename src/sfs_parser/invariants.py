@@ -109,6 +109,45 @@ def repealed_in_force(statute: Statute, dates: list[date]) -> list[str]:
     ]
 
 
+def back_matter_in_provisions(statute: Statute) -> list[str]:
+    """Find provisions whose text contains transitional provisions or an annex.
+
+    The back matter of a statute is not a paragraph. Read into one, it makes that
+    paragraph quote text it does not contain and take its amending act and
+    repeal from somewhere else.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        One description per such provision, e.g. '29 kap. 29 §'.
+    """
+    return [
+        _address(provision.chapter, provision.paragraph)
+        for provision in statute.provisions
+        if patterns.BACK_MATTER_LINE.search(provision.text)
+    ]
+
+
+def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
+    """Run every invariant on one statute.
+
+    Args:
+        statute: The parsed statute.
+        dates: The dates for the invariants that depend on a date.
+
+    Returns:
+        Invariant name to its violations, in a fixed order. Every list is empty
+        when the statute passes.
+    """
+    return {
+        "Gaps": paragraph_gaps(statute),
+        "Clashes": version_clashes(statute, dates),
+        "Repealed in force": repealed_in_force(statute, dates),
+        "Back matter": back_matter_in_provisions(statute),
+    }
+
+
 def version_clashes(statute: Statute, dates: list[date]) -> list[str]:
     """Find addresses with more than one wording in force on the same date.
 
