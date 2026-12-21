@@ -129,6 +129,8 @@ class Provision(BaseModel):
         parts = [f"{address} {statute_title} ({sfs_number})"]
         if self.amended_by:
             parts.append(f"lydelse enligt lag ({self.amended_by})")
+        if self.repealed_by:
+            parts.append(f"upphävd genom lag ({self.repealed_by})")
         if self.valid_from:
             parts.append(f"i kraft fr.o.m. {self.valid_from.isoformat()}")
         if self.valid_until:

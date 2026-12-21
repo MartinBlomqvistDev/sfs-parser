@@ -470,6 +470,19 @@ class TestCitation:
         assert later.is_in_force_on(date(2028, 7, 1))
         assert not later.is_in_force_on(date(2028, 6, 30))
 
+    def test_citation_names_the_repealing_act(self) -> None:
+        """A repealed provision is cited with the act that repealed it."""
+        provision = Provision(
+            chapter="7",
+            chapter_title="Skolplikt",
+            paragraph="11 a",
+            text="11 a § Har upphävts genom lag 2025:729",
+            repealed_by="2025:729",
+        )
+        assert provision.citation("Skollag", "2010:800") == (
+            "7 kap. 11 a § Skollag (2010:800), upphävd genom lag (2025:729)"
+        )
+
     def test_citation_omits_the_chapter_for_a_chapterless_statute(self) -> None:
         """A statute without chapters is cited by paragraph alone."""
         provision = Provision(chapter="", chapter_title="", paragraph="5", text="5 § Text.")
