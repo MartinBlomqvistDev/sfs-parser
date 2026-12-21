@@ -197,6 +197,59 @@ class TestHeadingBoundaries:
         assert statute.provisions[0].text == "6 § Informationen ska lämnas genast. Lag (2025:1501)."
 
 
+class TestWrappedHeadings:
+    """Headings that take more than one line, and headings between chapters."""
+
+    def test_a_heading_on_two_lines(self) -> None:
+        """Skollagen 2 kap. 33 § must not end with the heading of 34 §."""
+        body = (
+            "2 kap. Huvudmän\n\n33 § Text. Lag (2024:1074).\n\n"
+            "Nationellt professionsprogram för rektorer och\nannan kompetensutveckling\n\n"
+            "34 § Text.\n"
+        )
+        above, below = parse_statute(build(body)).provisions
+        assert above.text == "33 § Text. Lag (2024:1074)."
+        assert below.heading == (
+            "Nationellt professionsprogram för rektorer och annan kompetensutveckling"
+        )
+
+    def test_a_heading_that_ends_with_a_section_sign(self) -> None:
+        """Skollagen 28 kap. has a heading that ends with '15 kap. 38 §'."""
+        body = (
+            "28 kap. Överklagande\n\n16 § Text.\n\n"
+            "Beslut av den nämnd som avses i 15 kap. 38 §\n\n17 § Text.\n"
+        )
+        above, below = parse_statute(build(body)).provisions
+        assert above.text == "16 § Text."
+        assert below.heading == "Beslut av den nämnd som avses i 15 kap. 38 §"
+
+    def test_a_sentence_above_an_attached_heading_stays_in_the_text(self) -> None:
+        """Only the line after the finished sentence is the heading."""
+        body = (
+            "27 kap. Nämnden\n\n4 § Andra sakkunniga har rätt\ntill ersättning.\nJäv\n\n5 § Text.\n"
+        )
+        above, below = parse_statute(build(body)).provisions
+        assert above.text == "4 § Andra sakkunniga har rätt\ntill ersättning."
+        assert below.heading == "Jäv"
+
+    def test_a_division_heading_is_not_part_of_the_chapter_before_it(self) -> None:
+        """Socialtjänstlagen groups its chapters under 'AVDELNING ...' headings."""
+        body = (
+            "9 kap. Ett\n\n13 § Text.\n\nAVDELNING IV. INSATSER TILL\nENSKILDA\n\n"
+            "10 kap. Två\n\n1 § Text.\n"
+        )
+        last, first = parse_statute(build(body)).provisions
+        assert last.text == "13 § Text."
+        assert (first.chapter, first.heading) == ("10", None)
+
+    def test_a_wrapped_chapter_title_is_not_a_section_heading(self) -> None:
+        """The second line of a chapter title belongs to the title."""
+        body = "18 kap. Socialnämndens ansvar för\nBarns behov\n\n1 § Text.\n"
+        statute = parse_statute(build(body))
+        assert statute.chapters[0].title == "Socialnämndens ansvar för Barns behov"
+        assert statute.provisions[0].heading is None
+
+
 class TestReissuedChapters:
     """A chapter re-issued under the same designation, as skollagen 26 a kap. from 2027."""
 
