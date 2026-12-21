@@ -1,0 +1,83 @@
+# Method
+
+How the parser is checked, and every defect the checks have found.
+
+## The problem with a sample
+
+The ground truth covers eight provisions of skollagen, read by hand. A parser can get all eight right and still lose a paragraph elsewhere, date a wording wrongly or quote a heading as law. Nothing in its output says so: a lost paragraph is simply absent, and a wrong date looks like any other date.
+
+So the parser is also checked with invariants: properties that must hold for every provision of every statute, whatever the statute says. They need no ground truth, so they run on the six pinned statutes and on any text riksdagen serves today.
+
+## The invariants
+
+All five are in `src/sfs_parser/invariants.py` and run together through `all_violations`. The date-dependent ones are tested on 2026-08-26, 2028-07-01 and 2029-01-01 for the pinned corpus. In `--current` mode they are also tested on the date of the run.
+
+| Invariant | What must hold | What a violation means |
+|---|---|---|
+| Gaps | Within a chapter, no paragraph number between the first and the last is missing | A paragraph marker the parser did not see, so a paragraph is lost |
+| Clashes | On any date, an address has at most one wording in force | A citation of that address cannot say which wording it means |
+| Repealed in force | No provision whose text opens with `Har upphävts` is in force on any date | A repealed paragraph is reported as law |
+| Back matter | No provision contains a line that starts the transitional provisions or an annex | The last paragraph quotes text that is not part of it |
+| Headings in text | No provision ends with a section heading of its chapter or holds a `/Rubriken` or `/Kapitlet` marker | A heading is quoted as if it were law |
+
+Three rules govern how they are written.
+
+- **Looser than the parser.** Where an invariant reads the text itself, it uses a looser pattern than the parser rule it checks. The parser reads a repeal only where `Har upphävts genom lag` opens the paragraph and is followed by an SFS number. The invariant counts any paragraph opening with `Har upphävts`, so a repeal written in a form the parser does not know still shows.
+- **Over every provision.** No invariant samples. The pinned corpus has 2,146 provisions and the text of 2026-12-21 has 2,217.
+- **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus.
+
+The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all five. Headings in text also depends on the parser: it compares the last line of each provision with the headings the parser found in the same chapter, so a heading the parser never found is caught only if it sits under a marker line.
+
+## The ground truth
+
+`benchmark/ground_truth.yaml` holds eight provisions of skollagen as amended through SFS 2026:1621. For each it gives the chapter, paragraph and heading, how many wordings exist, the amending act and the dates of each wording, and a phrase each wording must contain. The provisions were read in the statute before the parser was written.
+
+The chapter list was completed afterwards. The hand reading counted 29 chapters; the invariants found the three lettered chapters (6 a, 17 a and 26 a kap.) and the repealed 9 kap. Both corrections were checked by reading the statute text.
+
+## Pinned and current text
+
+Riksdagen serves only the latest consolidation of each statute, so a result recorded on a fetched text cannot be reproduced later. The six statutes are therefore pinned in `benchmark/corpus/` as riksdagen served them in August 2026, gzipped, with a SHA-256 checksum in `manifest.yaml` that the benchmark verifies before every run.
+
+The pinning turned out to matter for a second reason. Riksdagen removes a wording from the consolidated text once it has stopped applying, without changing the SFS number the text is consolidated through. Socialtjänstlagen and arbetsmiljölagen were served in December 2026 under the same numbers as their pinned copies, each with one provision fewer. Only the checksum identifies the text.
+
+`run_benchmark --current` runs the invariants on the text riksdagen serves on the day. It cannot score the ground truth, which describes the pinned consolidation.
+
+## Defects found
+
+### In the feasibility probe, August 2026
+
+The parser was first written as a feasibility probe. Its benchmark reached 100 % three times before it was true: each time, a check over the sample passed while a check over every provision failed. These eight defects were found that way, and each is a regression test in `tests/unit/test_parser.py`.
+
+| Found by | Defect |
+|---|---|
+| Chapter list | A repealed chapter (9 kap. of skollagen) vanished, because the chapter list was built from provisions and that chapter has none |
+| Clashes | Lettered chapters (6 a, 17 a and 26 a kap. of skollagen, 19 a kap. of socialtjänstlagen) were folded into the chapter before, giving two provisions the same address |
+| Clashes | Paragraphs that carry only `Har upphävts genom lag (...)` and no validity marker were reported as law in force |
+| Clashes | Two marker forms were not read: `/Upphör att gälla U:<date> genom lag (<sfs>)./`, and `/Rubriken träder i kraft I:<date>/`, which dates the heading above the paragraph |
+| Other statutes | Förvaltningslagen parsed as empty: it has 49 paragraphs and no chapters, and the parser only read paragraphs inside chapters |
+| Other statutes | A chapter heading that wraps after "och" was rejected, because the test for a wrapped cross-reference ran before the lines were joined. This hid 3 kap. of kommunallagen and 34 kap. of socialtjänstlagen |
+| Other statutes | A chapter marker directly above its heading hid 19 a kap. of socialtjänstlagen, because the test for a blank line above a heading counted the marker as text |
+| Other statutes | `/Ny beteckning ... U:<date>/` (a renumbering) and `/Träder i kraft I:den dag som regeringen bestämmer/` (no date set) were not read. A wording with no date set is treated as not in force |
+
+One diagnosis on the way was wrong. The chapters missing from kommunallagen were first blamed on the filter that keeps chapter numbers in order, on the theory that one false candidate pushed out the real ones after it. Inspection showed that the filter had dropped nothing; the headings had never been detected. The filter was left as it was.
+
+### In this repository
+
+The first benchmark here passed 93 of 93 checks with only the gap and clash invariants. Each defect below has an issue with its own pull request. Those that show on the corpus have an invariant that now catches them. The counts are the invariant's count with that one defect present; with all of them present, as in the parser as ported, they are 6 repealed in force, 6 back matter and 997 headings in text.
+
+| Issue | Defect | How it shows |
+|---|---|---|
+| [#3](https://github.com/MartinBlomqvistDev/sfs-parser/issues/3) | On Windows, fetched text was written with an extra carriage return on every line | Today's skollagen lost 28 kap.; the pinned texts use LF and never showed it |
+| [#4](https://github.com/MartinBlomqvistDev/sfs-parser/issues/4) | A repeal written without parentheses was read as law in force | Repealed in force: 6 (7 kap. 11 a and 11 b §§ of skollagen, on three dates) |
+| [#5](https://github.com/MartinBlomqvistDev/sfs-parser/issues/5) | The last paragraph of each statute absorbed the transitional provisions and annexes | Back matter: 6, one per statute |
+| [#6](https://github.com/MartinBlomqvistDev/sfs-parser/issues/6) | Each paragraph ended with the heading of the next section | Headings in text: 1,033 provisions |
+| [#7](https://github.com/MartinBlomqvistDev/sfs-parser/issues/7) | The citation gave a wording's end date as its last day in force, one day late | A unit test; no invariant reads citations |
+| [#8](https://github.com/MartinBlomqvistDev/sfs-parser/issues/8) | A re-issued chapter was folded into the one before it | Today's skollagen: 6 clashes on 2026-12-21 and 3 headings in text |
+
+Fixing #6 also corrected the date of socialtjänstlagen 34 kap. 12 §. A marker above the heading of the next section had been read as the paragraph's own, so the paragraph was dated from 2027-07-01 instead of being in force now.
+
+## Adding a statute
+
+1. Fetch it: `uv run sfs-parser fetch <sfs number>`.
+2. Pin it: `uv run python -m benchmark.pin_corpus data/sfs/sfs-YYYY-NNN.text` writes the gzipped text to `benchmark/corpus/` and prints its manifest entry, with the checksum. Add the entry to `benchmark/corpus/manifest.yaml`.
+3. Run `uv run python -m benchmark.run_benchmark`. Any violation is a defect in the parser or a layout it does not know; neither is fixed by changing the invariant.
