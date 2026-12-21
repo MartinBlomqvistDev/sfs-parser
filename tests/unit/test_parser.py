@@ -488,6 +488,56 @@ class TestValidity:
         assert provision.valid_until == date(2027, 1, 1)
         assert not provision.is_in_force_on(date(2027, 6, 1))
 
+    def test_an_undetermined_end_date_is_recorded(self) -> None:
+        """The wording is in force until a date the government has yet to set."""
+        body = (
+            "30 kap. Socialnämnd\n\n"
+            "6 a § /Upphör att gälla U:den dag som regeringen bestämmer/ Text.\n"
+        )
+        provision = parse_statute(build(body)).provisions[0]
+        assert provision.expiry_undetermined
+        assert provision.is_in_force_on(date(2026, 8, 26))
+        assert provision.text == "6 a § Text."
+        citation = provision.citation("", "")
+        assert citation.endswith("upphör att gälla den dag som regeringen bestämmer")
+
+    @pytest.mark.parametrize(
+        "marker",
+        [
+            "/Träder i kraft I:den dag regeringen bestämmer/",
+            "/Träder i kraft I:den dag som regeringen bestämmer genom lag (2026:1654)./",
+        ],
+    )
+    def test_every_printing_of_an_undetermined_date_is_read(self, marker: str) -> None:
+        """Both forms occur in brottsbalken."""
+        provision = parse_statute(build(f"4 kap. Brott\n\n6 c § {marker}\nText.\n")).provisions[0]
+        assert provision.entry_undetermined
+        assert provision.text == "6 c § Text."
+
+
+class TestAmendingAct:
+    """The act that closes a provision."""
+
+    @pytest.mark.parametrize(
+        "act",
+        ["Lag (1991:677).", "Lag ( 1991:677).", "Lag\n(1991:677).", "Lag (1991:677)"],
+    )
+    def test_every_printing_of_the_act_is_read(self, act: str) -> None:
+        """Arbetsmiljölagen 3 kap. 10 § has a space; the rest are in other statutes."""
+        statute = parse_statute(build(f"3 kap. Skyldigheter\n\n10 § Text. {act}\n"))
+        assert statute.provisions[0].amended_by == "1991:677"
+
+    def test_an_act_cited_inside_a_sentence_is_not_the_amending_act(self) -> None:
+        """An act without its full stop counts only at the end of a stycke."""
+        body = "3 kap. Test\n\n10 § Lag (1991:677) om skydd gäller här.\n"
+        assert parse_statute(build(body)).provisions[0].amended_by is None
+
+    def test_the_citation_names_the_kind_of_act(self) -> None:
+        """A förordning is amended by a förordning."""
+        body = "1 kap. Test\n\n1 § Text. Förordning (2022:1619).\n"
+        citation = parse_statute(build(body)).provisions[0].citation("", "")
+        assert "lydelse enligt förordning (2022:1619)" in citation
+
 
 class TestHeadings:
     """Section headings above paragraphs."""

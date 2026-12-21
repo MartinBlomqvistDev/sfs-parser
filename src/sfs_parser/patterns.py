@@ -69,6 +69,28 @@ VALIDITY = re.compile(
     re.VERBOSE,
 )
 
+# The validity markers that open a paragraph, directly after its designation. Only
+# these date the paragraph: a marker further down dates one item of a list, as in
+# inkomstskattelagen 2 kap. 1 §.
+OPENING_MARKERS = re.compile(
+    r"""
+    ^\d+(?:[ ][a-z])?[ ]§  # the paragraph designation
+    (?:\s*/[^/]+/)*        # any number of markers
+    """,
+    re.VERBOSE,
+)
+
+# Any validity marker, however it is worded. Looser than the patterns that read
+# them on purpose: the invariant that uses it must catch the ones left in the text.
+MARKER_IN_TEXT = re.compile(
+    r"""
+    /(?=[^\W\d])[^/]{0,80}                           # a slash and a word; not '2018/19'
+    \b(?:gälla|kraft|beteckning|bestämmer|omtryck)\b  # one word of a marker
+    [^/]{0,80}/                                      # up to the closing slash
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+
 # A renumbering marker such as '/Ny beteckning 12 kap. 7 c § U:2027-01-01/'. The old
 # address stops being valid on the date even though the text lives on.
 RENUMBER = re.compile(
@@ -86,9 +108,10 @@ RENUMBER = re.compile(
 # would state as current law something that has not begun to apply.
 UNDETERMINED = re.compile(
     r"""
-    /(Upphör[ ]att[ ]gälla|Träder[ ]i[ ]kraft)   # which way the change goes
-    \s+([UI])                                    # U for upphör, I for ikraftträdande
-    [: ]den[ ]dag[ ]som[ ]regeringen[ ]bestämmer # no date yet
+    /(Upphör[ ]att[ ]gälla|Träder[ ]i[ ]kraft)         # which way the change goes
+    \s+([UI])                                          # U for upphör, I for ikraftträdande
+    [: ]den[ ]dag[ ](?:som[ ])?regeringen[ ]bestämmer  # no date yet
+    (?:[ ]genom[ ]lag[ ]\(\d{4}:\d+\)\.)?              # optional ' genom lag (2026:1654).'
     /
     """,
     re.VERBOSE,
@@ -240,12 +263,14 @@ BACK_MATTER_LINE = re.compile(
 
 # The amending act printed at the end of a provision, such as 'Lag (2026:1198).'.
 # Requiring the capitalised word avoids matching a cited statute such as
-# 'socialtjänstlagen (2025:400)'.
+# 'socialtjänstlagen (2025:400)'. The act may break over a line, hold a space, as in
+# arbetsmiljölagen 3 kap. 10 § 'Lag ( 1991:677).', or lack its full stop.
 AMENDMENT = re.compile(
     r"""
-    (?:^|\s)                # start of text or whitespace before the word
-    (?:Lag|Förordning)[ ]   # the capitalised kind of act
-    \((\d{4}:\d+)\)\.       # its SFS number in parentheses, then a full stop
+    (?:^|[\s.])                   # start of text, whitespace or a full stop
+    (Lag|Förordning)\s*           # the capitalised kind of act
+    \(\s*(\d{4}:\d+)\s*\)         # its SFS number in parentheses
+    (?:\.|(?=\s*(?:\n\s*\n|\Z)))  # a full stop, or the end of the stycke
     """,
     re.VERBOSE,
 )
@@ -272,6 +297,18 @@ CLOSING_ABBREVIATION = re.compile(
 SENTENCE_BREAK = re.compile(
     r"""
     [a-zåäö0-9)]\.\s+[A-ZÅÄÖ]  # a full stop, then a new sentence
+    """,
+    re.VERBOSE,
+)
+
+# An act printed last in a provision, however it is written. Looser than AMENDMENT on
+# purpose: the invariant that uses it must catch printings the parser does not know.
+ACT_LAST_IN_TEXT = re.compile(
+    r"""
+    \b(?:Lag|Förordning)\b  # the capitalised kind of act
+    \D{0,6}                 # any punctuation and spacing
+    (\d{4}:\d+)             # its SFS number
+    \D{0,6}\Z               # at most punctuation after it
     """,
     re.VERBOSE,
 )

@@ -30,7 +30,7 @@ Six statutes, pinned as riksdagen served them in August 2026 and verified by che
 
 A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
 
-Skollagen is also checked against a ground truth. All 100 checks pass: 59 against the ground truth and 41 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
+Skollagen is also checked against a ground truth. All 102 checks pass: 59 against the ground truth and 43 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
 
 On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,224 provisions.
 
@@ -47,10 +47,12 @@ Eight paragraphs of one statute say little about the other five. Every provision
 - No provision contains a section heading.
 - No provision lacks a heading when an earlier paragraph in the chapter has one.
 - No provision contains the marker of another paragraph.
+- No provision contains a validity marker, such as `/Upphör att gälla U:2028-07-01/`.
+- No provision ends with an amending act that the parser did not read.
 
-Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last five were each shown to fail: with the fix reverted, each one reports its defect on the pinned corpus.
+Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last seven were each shown to fail: on the parser as it was before the fix, each one reports a defect in the pinned corpus.
 
-The score reached 100 % seven times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported five paragraphs that no longer exist as law in force, read each statute's transitional provisions into its last paragraph and ended 1,121 of the 2,146 provisions with the heading of the next section. The fifth passed 98 of 98 while seven wordings lay hidden inside the paragraph before them. The sixth passed 99 of 99 while 98 provisions still ended with a heading, because the invariant looked only for headings the parser had already found. The seventh passed 99 of 99 too. Three paragraphs that had been repealed or renumbered were still reported as law in force, and 726 provisions lacked the heading they sit under. [docs/METHOD.md](docs/METHOD.md) lists every defect found so far and how each one showed.
+The score reached 100 % seven times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported five paragraphs that no longer exist as law in force, read each statute's transitional provisions into its last paragraph and ended 1,121 of the 2,146 provisions with the heading of the next section. The fifth passed 98 of 98 while seven wordings lay hidden inside the paragraph before them. The sixth passed 99 of 99 while 98 provisions still ended with a heading, because the invariant looked only for headings the parser had already found. The seventh passed 99 of 99 too. Three paragraphs that had been repealed or renumbered were still reported as law in force, 726 provisions lacked the heading they sit under, and one lacked its amending act. [docs/METHOD.md](docs/METHOD.md) lists every defect found so far and how each one showed.
 
 ## Quick start
 
@@ -64,7 +66,7 @@ uv run sfs-parser lookup 2010:800 "5 kap. 12 §" --date 2028-07-01
 
 The lookup downloads skollagen on first use. It prints the wording in force on that date, verbatim, with the act that gave it that wording and the dates it applies. Change the date to 2028-06-30 to see the other wording.
 
-The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of a date. Such a query must leave out three kinds of row that are not in force on any date: repealed paragraphs (`repealed_by` is set), addresses whose paragraph has moved (`renumbered_by` is set) and wordings whose first day the government has yet to decide (`date_undetermined` is true).
+The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of a date. Such a query must leave out three kinds of row that are not in force on any date: repealed paragraphs (`repealed_by` is set), addresses whose paragraph has moved (`renumbered_by` is set) and wordings whose first day the government has yet to decide (`valid_from_undetermined` is true).
 
 To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--current` to run the invariants on the text riksdagen serves today.
 

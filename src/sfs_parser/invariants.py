@@ -203,6 +203,47 @@ def paragraphs_in_text(statute: Statute) -> list[str]:
     ]
 
 
+def markers_in_text(statute: Statute) -> list[str]:
+    """Find provisions whose text still holds a validity marker.
+
+    A marker that is quoted as law was not read, so the change it announces is
+    missing from the provision's dates.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        One description per such provision, e.g. '30 kap. 6 a §'.
+    """
+    return [
+        _address(provision.chapter, provision.paragraph)
+        for provision in statute.provisions
+        if patterns.MARKER_IN_TEXT.search(provision.text)
+    ]
+
+
+def unread_acts(statute: Statute) -> list[str]:
+    """Find provisions that end with an amending act the parser did not read.
+
+    The test accepts any spacing and punctuation around the act, so it catches a
+    printing the parser does not know. Without the act, the citation reads as if
+    the wording were the original one.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        One description per such provision, e.g. '3 kap. 10 § names 1991:677'.
+    """
+    found: list[str] = []
+    for provision in statute.provisions:
+        act = patterns.ACT_LAST_IN_TEXT.search(provision.text)
+        known = (provision.amended_by, provision.repealed_by, provision.renumbered_by)
+        if act and act.group(1) not in known:
+            found.append(f"{_address(provision.chapter, provision.paragraph)} names {act.group(1)}")
+    return found
+
+
 def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
     """Run every invariant on one statute.
 
@@ -222,6 +263,8 @@ def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
         "Headings in text": headings_in_text(statute),
         "Missing headings": missing_headings(statute),
         "Paragraphs in text": paragraphs_in_text(statute),
+        "Markers in text": markers_in_text(statute),
+        "Unread acts": unread_acts(statute),
     }
 
 

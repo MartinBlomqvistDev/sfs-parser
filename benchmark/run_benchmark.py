@@ -25,10 +25,12 @@ from sfs_parser.invariants import (
     all_violations,
     back_matter_in_provisions,
     headings_in_text,
+    markers_in_text,
     missing_headings,
     missing_paragraphs,
     paragraphs_in_text,
     repealed_in_force,
+    unread_acts,
     version_clashes,
 )
 from sfs_parser.settings import load_settings
@@ -109,6 +111,10 @@ def check_ground_truth(
     invariants.check(not headless, f"headings missing from {headless[:3]}")
     holding = paragraphs_in_text(statute)
     invariants.check(not holding, f"paragraphs read into others: {holding[:3]}")
+    marked = markers_in_text(statute)
+    invariants.check(not marked, f"markers left in {marked[:3]}")
+    unread = unread_acts(statute)
+    invariants.check(not unread, f"acts not read: {unread[:3]}")
     return ground_truth, invariants
 
 

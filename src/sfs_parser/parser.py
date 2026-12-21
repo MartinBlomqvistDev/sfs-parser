@@ -223,21 +223,21 @@ def find_paragraph_starts(lines: list[str], begin: int, end: int) -> list[tuple[
     return starts
 
 
-def _parse_validity(block: str) -> tuple[date | None, date | None]:
+def _parse_validity(markers: str) -> tuple[date | None, date | None]:
     """Extract the in-force interval from a provision's raw text.
 
     Markers prefixed with 'Rubriken' date the section heading rather than the
     provision and are ignored here.
 
     Args:
-        block: The provision text including any validity markers.
+        markers: The markers that open the provision.
 
     Returns:
         A (valid_from, valid_until) pair, either of which may be None.
     """
     valid_from: date | None = None
     valid_until: date | None = None
-    for rubrik, phrase, letter, iso, _act in patterns.VALIDITY.findall(block):
+    for rubrik, phrase, letter, iso, _act in patterns.VALIDITY.findall(markers):
         if rubrik:
             continue
         parsed = date.fromisoformat(iso)
@@ -246,48 +246,48 @@ def _parse_validity(block: str) -> tuple[date | None, date | None]:
         else:
             valid_until = parsed
 
-    renumber = patterns.RENUMBER.search(block)
+    renumber = patterns.RENUMBER.search(markers)
     if renumber is not None and valid_until is None:
         valid_until = date.fromisoformat(renumber.group(2))
 
     return valid_from, valid_until
 
 
-def _parse_renumbering(block: str, text: str) -> tuple[str | None, str | None]:
+def _parse_renumbering(markers: str, text: str) -> tuple[str | None, str | None]:
     """Return the address this paragraph is renumbered to and the act that moved it.
 
     A move still to come is a marker with a date. A move that has taken effect is
     a sentence that names the act, and is all that is left at the old address.
 
     Args:
-        block: The raw provision text, with its markers.
+        markers: The markers that open the provision.
         text: The provision text with validity markers stripped.
 
     Returns:
         The new address, e.g. '12 kap. 7 c §', and the act, e.g. '2026:1198'. The
         act is None for a move still to come, and both are None without a move.
     """
-    coming = patterns.RENUMBER.search(block)
+    coming = patterns.RENUMBER.search(markers)
     if coming:
         return coming.group(1).strip(), None
     done = patterns.RENUMBERED.match(text)
     return (" ".join(done.group(1).split()), done.group(2)) if done else (None, None)
 
 
-def _parse_undetermined_entry(block: str) -> bool:
-    """Return True if this wording enters force on a date not yet set.
+def _parse_undetermined(markers: str) -> tuple[bool, bool]:
+    """Read which changes of this wording wait for a date the government has yet to set.
 
     Args:
-        block: The provision text.
+        markers: The markers that open the provision.
 
     Returns:
-        True when a 'Träder i kraft I:den dag som regeringen bestämmer' marker
-        is present.
+        A (entry, expiry) pair: whether the wording enters force, and whether it
+        stops applying, 'den dag som regeringen bestämmer'.
     """
-    return any(
-        letter == "I" or phrase == "Träder i kraft"
-        for phrase, letter in patterns.UNDETERMINED.findall(block)
-    )
+    enters = [
+        _enters_force(phrase, letter) for phrase, letter in patterns.UNDETERMINED.findall(markers)
+    ]
+    return True in enters, False in enters
 
 
 def _parse_repeal(text: str) -> str | None:
@@ -304,8 +304,8 @@ def _parse_repeal(text: str) -> str | None:
     return match.group(1) if match else None
 
 
-def _parse_amendment(block: str) -> str | None:
-    """Extract the SFS number of the act that produced this wording.
+def _parse_amendment(block: str) -> tuple[str | None, str]:
+    """Extract the act that produced this wording.
 
     Takes the last match, because a provision may cite other statutes before
     naming its own amending act at the end.
@@ -314,14 +314,31 @@ def _parse_amendment(block: str) -> str | None:
         block: The provision text.
 
     Returns:
-        An SFS number such as '2026:1198', or None if the provision is original.
+        An SFS number such as '2026:1198', or None if the provision is original,
+        and the kind of act, 'lag' or 'förordning'.
     """
     matches = patterns.AMENDMENT.findall(block)
-    return matches[-1] if matches else None
+    if not matches:
+        return None, "lag"
+    kind, number = matches[-1]
+    return number, kind.lower()
+
+
+def _opening_markers(block: str) -> str:
+    """Return the designation and the validity markers that open a provision.
+
+    Args:
+        block: The raw provision text.
+
+    Returns:
+        The opening, e.g. '12 § /Upphör att gälla U:2028-07-01/'.
+    """
+    match = patterns.OPENING_MARKERS.match(block)
+    return match.group() if match else ""
 
 
 def _clean_text(block: str) -> str:
-    """Strip validity markers and repair the line break they leave behind.
+    """Strip the opening validity markers and repair the line break they leave behind.
 
     Removing a marker from '12 § /Upphör att gälla U:2028-07-01/' leaves the
     paragraph designation on its own line, which would make every amended
@@ -334,9 +351,11 @@ def _clean_text(block: str) -> str:
     Returns:
         The text with markers removed and the opening line repaired.
     """
-    without_markers = patterns.VALIDITY.sub("", block)
-    without_markers = patterns.RENUMBER.sub("", without_markers)
-    without_markers = patterns.UNDETERMINED.sub("", without_markers)
+    opening = _opening_markers(block)
+    rest = block[len(opening) :]
+    for marker in (patterns.VALIDITY, patterns.RENUMBER, patterns.UNDETERMINED):
+        opening = marker.sub("", opening)
+    without_markers = opening.strip() + rest
     lines = [line.rstrip() for line in without_markers.split("\n")]
 
     while len(lines) > 1 and patterns.DANGLING_DESIGNATION.match(lines[0]):
@@ -473,7 +492,9 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
             _headings_above(lines, end, paragraph_index)[0] if is_final else headings[offset + 1][0]
         )
         block = "\n".join(lines[paragraph_index:body_end])
-        valid_from, valid_until = _parse_validity(block)
+        markers = _opening_markers(block)
+        valid_from, valid_until = _parse_validity(markers)
+        entry_undetermined, expiry_undetermined = _parse_undetermined(markers)
         # A chapter-level interval applies to any paragraph that does not set its own.
         valid_from = valid_from or start.valid_from
         valid_until = valid_until or start.valid_until
@@ -485,7 +506,8 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
             heading = provisions[-1].heading
 
         text = _clean_text(block)
-        renumbered_to, renumbered_by = _parse_renumbering(block, text)
+        renumbered_to, renumbered_by = _parse_renumbering(markers, text)
+        amended_by, amended_by_kind = _parse_amendment(block)
         provisions.append(
             Provision(
                 chapter=start.designation,
@@ -493,11 +515,13 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
                 paragraph=designation,
                 heading=heading,
                 text=text,
-                amended_by=_parse_amendment(block),
+                amended_by=amended_by,
+                amended_by_kind=amended_by_kind,
                 repealed_by=_parse_repeal(text),
                 renumbered_to=renumbered_to,
                 renumbered_by=renumbered_by,
-                entry_undetermined=_parse_undetermined_entry(block),
+                entry_undetermined=entry_undetermined,
+                expiry_undetermined=expiry_undetermined,
                 valid_from=valid_from,
                 valid_until=valid_until,
             )
