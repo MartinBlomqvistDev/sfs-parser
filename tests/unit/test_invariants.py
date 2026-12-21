@@ -11,6 +11,7 @@ from sfs_parser.invariants import (
     all_violations,
     back_matter_in_provisions,
     headings_in_text,
+    missing_headings,
     missing_paragraphs,
     paragraph_gaps,
     paragraphs_in_text,
@@ -87,6 +88,7 @@ class TestBackMatterInProvisions:
             "Repealed in force": [],
             "Back matter": [],
             "Headings in text": [],
+            "Missing headings": [],
             "Paragraphs in text": [],
         }
 
@@ -122,6 +124,36 @@ class TestHeadingsInText:
         )
         statute = Statute(sfs_number="2010:800", title="Testlag", provisions=[provision])
         assert headings_in_text(statute) == ["3 kap. 3 §"]
+
+    def test_reports_a_heading_that_ends_in_an_abbreviation(self) -> None:
+        """'Varor, tjänster och bostäder m.m.' ends with a full stop and is still a heading."""
+        provision = Provision(
+            chapter="2",
+            chapter_title="Förbud",
+            paragraph="11",
+            text="11 § Förbudet gäller inte.\n\nVaror, tjänster och bostäder m.m.",
+        )
+        statute = Statute(sfs_number="2008:567", title="Testlag", provisions=[provision])
+        assert headings_in_text(statute) == ["2 kap. 11 §"]
+
+    def test_a_sentence_that_ends_in_an_abbreviation_is_not_reported(self) -> None:
+        """Kommunallagen 11 kap. 23 § closes a sentence with 'skatt, m.m.' and is law."""
+        body = "11 kap. Ekonomi\n\n23 § Bestämmelser finns i lagen (1965:269) om\nskatt, m.m.\n"
+        assert headings_in_text(parse_statute(_HEADER + body)) == []
+
+
+class TestMissingHeadings:
+    """Paragraphs that lost the heading they sit under."""
+
+    def test_reports_a_paragraph_without_the_heading_above_it(self) -> None:
+        """6 § sits under the same heading as 5 § and must carry it."""
+        provisions = [
+            Provision(chapter="1", chapter_title="T", paragraph="4", text="4 § Fyra."),
+            Provision(chapter="1", chapter_title="T", paragraph="5", heading="R", text="5 § Fem."),
+            Provision(chapter="1", chapter_title="T", paragraph="6", text="6 § Sex."),
+        ]
+        statute = Statute(sfs_number="2010:800", title="Testlag", provisions=provisions)
+        assert missing_headings(statute) == ["1 kap. 6 §"]
 
 
 class TestParagraphsInText:

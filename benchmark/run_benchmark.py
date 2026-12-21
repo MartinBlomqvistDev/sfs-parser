@@ -25,6 +25,7 @@ from sfs_parser.invariants import (
     all_violations,
     back_matter_in_provisions,
     headings_in_text,
+    missing_headings,
     missing_paragraphs,
     paragraphs_in_text,
     repealed_in_force,
@@ -104,6 +105,8 @@ def check_ground_truth(
     invariants.check(not absorbed, f"back matter read into {absorbed}")
     headed = headings_in_text(statute)
     invariants.check(not headed, f"headings read into {headed[:3]}")
+    headless = missing_headings(statute)
+    invariants.check(not headless, f"headings missing from {headless[:3]}")
     holding = paragraphs_in_text(statute)
     invariants.check(not holding, f"paragraphs read into others: {holding[:3]}")
     return ground_truth, invariants

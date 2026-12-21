@@ -28,7 +28,10 @@ class Provision(BaseModel):
     paragraph: str = Field(description="Paragraph designation as printed, e.g. '13' or '13 a'")
     heading: str | None = Field(
         default=None,
-        description="Nearest preceding section heading, e.g. 'Kvarsittning'",
+        description=(
+            "The section heading the paragraph sits under, e.g. 'Kvarsittning': the nearest one "
+            "above it in the chapter. None when the chapter has no heading above it."
+        ),
     )
     text: str = Field(description="Paragraph text with validity markers stripped")
     amended_by: str | None = Field(

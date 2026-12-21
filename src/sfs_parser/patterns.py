@@ -220,6 +220,14 @@ ANNEX_HEADING = re.compile(
     re.VERBOSE,
 )
 
+# The header field that opens every document, e.g. 'SFS nr:     2010:800'.
+HEADER_FIELD = re.compile(
+    r"""
+    ^SFS[ ]nr:  # the first field of the header block
+    """,
+    re.VERBOSE,
+)
+
 # Any line that opens back matter, however it is written. Looser than the two
 # headings above on purpose: the invariant that uses it must catch layouts the
 # parser does not know.
@@ -238,6 +246,32 @@ AMENDMENT = re.compile(
     (?:^|\s)                # start of text or whitespace before the word
     (?:Lag|Förordning)[ ]   # the capitalised kind of act
     \((\d{4}:\d+)\)\.       # its SFS number in parentheses, then a full stop
+    """,
+    re.VERBOSE,
+)
+
+# An amending act that closes a block, with or without its last full stop.
+CLOSING_ACT = re.compile(
+    r"""
+    (?:^|\s)(?:Lag|Förordning)\s*  # the capitalised kind of act
+    \(\s*\d{4}:\d+\s*\)\.?$       # its SFS number, last in the block
+    """,
+    re.VERBOSE,
+)
+
+# An abbreviation that can end a heading, as in 'Varor, tjänster och bostäder m.m.'
+# Its full stop does not end a sentence.
+CLOSING_ABBREVIATION = re.compile(
+    r"""
+    \bm\.\s?(?:m|fl)\.$  # 'm.m.' or 'm.fl.', with or without a space
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+
+# A sentence that ends inside a block, which a heading never has.
+SENTENCE_BREAK = re.compile(
+    r"""
+    [a-zåäö0-9)]\.\s+[A-ZÅÄÖ]  # a full stop, then a new sentence
     """,
     re.VERBOSE,
 )
