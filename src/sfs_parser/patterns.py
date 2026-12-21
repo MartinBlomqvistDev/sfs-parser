@@ -1,0 +1,142 @@
+# Regular expressions for the layout of consolidated SFS text from riksdagen.
+# Every pattern is written in verbose mode with each part commented, because the
+# difference between a real marker and a wrapped cross-reference often comes down
+# to one character. Literal spaces are written as '[ ]' so verbose mode keeps them.
+
+import re
+
+# A chapter heading such as '5 kap. Trygghet och studiero'. Chapters can carry a
+# letter, as in '6 a kap.', and ignoring the letter folds that chapter's paragraphs
+# into the one before. The pattern also matches a wrapped cross-reference such as
+# '27 kap. 13 §, eller', which the parser rejects on structure.
+CHAPTER = re.compile(
+    r"""
+    ^(\d+(?:[ ][a-z])?)     # designation: '5', or '6 a' for a lettered chapter
+    [ ]kap\.                # the abbreviation 'kap.'
+    \s*(.*)$                # heading text, possibly empty
+    """,
+    re.VERBOSE,
+)
+
+# A paragraph marker such as '13 § ' or '13 a § '.
+PARAGRAPH = re.compile(
+    r"""
+    ^(\d+(?:[ ][a-z])?)     # designation: '13', or '13 a'
+    [ ]§                    # the section sign
+    (?:\s|$)                # whitespace or end of line; rejects '5 d §.', '11 §,' and '12 i §§)'
+    """,
+    re.VERBOSE,
+)
+
+# A validity marker such as '/Upphör att gälla U:2028-07-01/'. A 'Rubriken' marker
+# dates the section heading, not the provision. Requiring a date also rejects the
+# fractions '/100/' and '/1 050/' that occur in the text of fee provisions.
+VALIDITY = re.compile(
+    r"""
+    /
+    (Rubriken[ ])?                                  # set when the marker dates the heading
+    (Upphör[ ]att[ ]gälla|upphör[ ]att[ ]gälla      # the wording stops applying
+    |Träder[ ]i[ ]kraft|träder[ ]i[ ]kraft)         # the wording enters force
+    \s+([UI])                                       # U for upphör, I for ikraftträdande
+    [: ](\d{4}-\d{2}-\d{2})                         # separator, then the ISO date
+    (?:[ ]genom[ ]lag[ ]\((\d{4}:\d+)\)\.)?         # optional ' genom lag (2026:1242).'
+    /
+    """,
+    re.VERBOSE,
+)
+
+# A renumbering marker such as '/Ny beteckning 12 kap. 7 c § U:2027-01-01/'. The old
+# address stops being valid on the date even though the text lives on.
+RENUMBER = re.compile(
+    r"""
+    /Ny[ ]beteckning[ ]
+    ([^/\n]+?)              # the new address, e.g. '12 kap. 7 c §'
+    [ ]U[: ]                # separator before the date
+    (\d{4}-\d{2}-\d{2})     # the date the old address stops being valid
+    /
+    """,
+    re.VERBOSE,
+)
+
+# A change whose date the government has yet to set. Treating it as in force now
+# would state as current law something that has not begun to apply.
+UNDETERMINED = re.compile(
+    r"""
+    /(Upphör[ ]att[ ]gälla|Träder[ ]i[ ]kraft)   # which way the change goes
+    \s+([UI])                                    # U for upphör, I for ikraftträdande
+    [: ]den[ ]dag[ ]som[ ]regeringen[ ]bestämmer # no date yet
+    /
+    """,
+    re.VERBOSE,
+)
+
+# A marker on its own line that dates a whole chapter, such as
+# '/Kapitlet träder i kraft I:2027-01-02/'. None of that chapter's paragraphs carry
+# a marker of their own.
+CHAPTER_VALIDITY = re.compile(
+    r"""
+    ^/Kapitlet[ ]
+    (träder[ ]i[ ]kraft|upphör[ ]att[ ]gälla)   # which way the change goes
+    \s+([UI])                                   # U for upphör, I for ikraftträdande
+    [: ](\d{4}-\d{2}-\d{2})                     # separator, then the ISO date
+    /\s*$                                       # nothing else on the line
+    """,
+    re.VERBOSE,
+)
+
+# A repealed paragraph keeps its number and carries only this sentence, with no
+# validity marker.
+REPEALED = re.compile(
+    r"""
+    Har[ ]upphävts[ ]genom[ ]lag[ ]
+    \((\d{4}:\d+)\)\.       # the repealing act in parentheses, e.g. '(2015:73).'
+    """,
+    re.VERBOSE,
+)
+
+# The amending act printed at the end of a provision, such as 'Lag (2026:1198).'.
+# Requiring the capitalised word avoids matching a cited statute such as
+# 'socialtjänstlagen (2025:400)'.
+AMENDMENT = re.compile(
+    r"""
+    (?:^|\s)                # start of text or whitespace before the word
+    (?:Lag|Förordning)[ ]   # the capitalised kind of act
+    \((\d{4}:\d+)\)\.       # its SFS number in parentheses, then a full stop
+    """,
+    re.VERBOSE,
+)
+
+# A paragraph designation left alone on its line once a marker has been stripped.
+DANGLING_DESIGNATION = re.compile(
+    r"""
+    ^\d+(?:[ ][a-z])?       # designation: '12' or '12 a'
+    [ ]§\s*$                # the section sign and nothing else
+    """,
+    re.VERBOSE,
+)
+
+# The 'SFS nr:' header line, e.g. 'SFS nr:     2010:800'.
+SFS_NUMBER = re.compile(
+    r"""
+    ^SFS[ ]nr:\s*
+    (\S+)                   # the statute's own SFS number
+    """,
+    re.VERBOSE | re.MULTILINE,
+)
+
+# The 'Ändrad:' header line, e.g. 'Ändrad:     t.o.m. SFS 2026:1621'.
+AMENDED_THROUGH = re.compile(
+    r"""
+    ^Ändrad:\s*t\.o\.m\.[ ]SFS[ ]
+    (\S+)                   # the last amending act included in the consolidation
+    """,
+    re.VERBOSE | re.MULTILINE,
+)
+
+# A blank line, possibly holding whitespace, which separates stycken.
+STYCKE_BREAK = re.compile(
+    r"""
+    \n\s*\n                 # a line break, optional whitespace, another line break
+    """,
+    re.VERBOSE,
+)
