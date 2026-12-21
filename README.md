@@ -62,7 +62,7 @@ uv run sfs-parser lookup 2010:800 "5 kap. 12 §" --date 2028-07-01
 
 The lookup downloads skollagen on first use. It prints the wording in force on that date, verbatim, with the act that gave it that wording and the dates it applies. Change the date to 2028-06-30 to see the other wording.
 
-The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of any date.
+The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of a date. Such a query must leave out two kinds of row that are not in force on any date: repealed paragraphs (`repealed_by` is set) and wordings whose first day the government has yet to decide (`date_undetermined` is true).
 
 To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--current` to run the invariants on the text riksdagen serves today.
 

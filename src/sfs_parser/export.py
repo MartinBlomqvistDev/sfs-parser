@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sfs_parser.statute import Statute
 
-Row = dict[str, str | None]
+Row = dict[str, str | bool | None]
 
 COLUMNS = (
     "sfs_number",
@@ -23,7 +23,11 @@ COLUMNS = (
     "repealed_by",
     "valid_from",
     "valid_to",
+    "date_undetermined",
 )
+
+# Every column is a nullable string except this one, which is always true or false.
+BOOLEAN_COLUMN = "date_undetermined"
 
 
 def export_rows(statute: Statute) -> list[Row]:
@@ -32,7 +36,9 @@ def export_rows(statute: Statute) -> list[Row]:
     ``valid_from`` is the first day a wording is in force and ``valid_to`` the
     first day it no longer is, so the interval is half-open. Either is empty
     when the text gives no date: in force since before the consolidation, or
-    with no end in sight.
+    with no end in sight. ``date_undetermined`` is true for a wording that enters
+    into force on a day the government has yet to set; it has no ``valid_from``
+    either, but it is not in force on any date.
 
     Args:
         statute: The parsed statute.
@@ -54,6 +60,7 @@ def export_rows(statute: Statute) -> list[Row]:
             "repealed_by": provision.repealed_by,
             "valid_from": provision.valid_from.isoformat() if provision.valid_from else None,
             "valid_to": provision.valid_until.isoformat() if provision.valid_until else None,
+            "date_undetermined": provision.entry_undetermined,
         }
         for provision in statute.provisions
     ]
@@ -71,7 +78,7 @@ def write_jsonl(rows: list[Row], path: Path) -> None:
 
 
 def write_parquet(rows: list[Row], path: Path) -> None:
-    """Write rows as a Parquet file with every column as a nullable string.
+    """Write rows as a Parquet file: nullable strings and one boolean column.
 
     Args:
         rows: The rows to write.
@@ -86,6 +93,8 @@ def write_parquet(rows: list[Row], path: Path) -> None:
         import pyarrow.parquet as pq
     except ImportError as error:
         raise RuntimeError("Parquet export needs pyarrow: install sfs-parser[parquet]") from error
-    schema = pa.schema([(column, pa.string()) for column in COLUMNS])
+    schema = pa.schema(
+        [(column, pa.bool_() if column == BOOLEAN_COLUMN else pa.string()) for column in COLUMNS]
+    )
     table = pa.Table.from_pylist(rows, schema=schema)
     pq.write_table(table, path)

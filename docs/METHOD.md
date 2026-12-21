@@ -73,6 +73,7 @@ The first benchmark here passed 93 of 93 checks with only the gap and clash inva
 | [#6](https://github.com/MartinBlomqvistDev/sfs-parser/issues/6) | Each paragraph ended with the heading of the next section | Headings in text: 1,033 provisions |
 | [#7](https://github.com/MartinBlomqvistDev/sfs-parser/issues/7) | The citation gave a wording's end date as its last day in force, one day late | A unit test; no invariant reads citations |
 | [#8](https://github.com/MartinBlomqvistDev/sfs-parser/issues/8) | A re-issued chapter was folded into the one before it | Today's skollagen: 6 clashes on 2026-12-21 and 3 headings in text |
+| [#25](https://github.com/MartinBlomqvistDev/sfs-parser/issues/25) | The export left out that a wording has no date set, so a query on the rows returned it as in force | Socialtjänstlagen 30 kap. 6 a §. A unit test queries the exported rows of all six statutes and compares with the parser |
 
 Fixing #6 also corrected the date of socialtjänstlagen 34 kap. 12 §. A marker above the heading of the next section had been read as the paragraph's own, so the paragraph was dated from 2027-07-01 instead of being in force now.
 
