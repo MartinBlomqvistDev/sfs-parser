@@ -69,7 +69,7 @@ Socialtjänstlagen and arbetsmiljölagen carry the same SFS number as their pinn
 
 ## Baseline: the parser as ported
 
-Recorded 2026-12-21 on the pinned corpus, before any defect was fixed: **93 of 93** checks passed on skollagen (59 ground truth, 34 invariants), with 2,146 provisions and no gaps or clashes across the six statutes. Only the gap and clash invariants existed then.
+Recorded 2026-12-21 on the pinned corpus, before any defect was fixed: **93 of 93** checks passed on skollagen (59 ground truth, 34 invariants), with 2,146 provisions and no gaps or clashes across the six statutes. Only the gap and clash invariants existed then. Run on the parser as ported, the invariants added since find 6 repealed in force, 6 back matter and 997 headings in text.
 
 Every check passed, and the parser was still wrong in ways those checks could not see. Each defect below has its issue, its fix and, where it could be measured, the invariant that now catches it. The figures are the invariant's count with that one defect present.
 
