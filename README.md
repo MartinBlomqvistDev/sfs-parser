@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/MartinBlomqvistDev/sfs-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/MartinBlomqvistDev/sfs-parser/actions/workflows/ci.yml)
 
-sfs-parser reads the consolidated text of a Swedish statute from riksdagen's open data and returns every paragraph in every wording, with the dates each wording is in force.
+sfs-parser reads the consolidated text of a Swedish statute from riksdagen's open data and returns one row for each wording of each paragraph, with the dates the wording applies.
 
 ## Why the text is hard to parse
 
@@ -12,7 +12,7 @@ Riksdagen serves each statute as plain text, structured only by line breaks. Thr
 - **Chapter headings cannot be found by pattern.** In skollagen, 95 lines start with a number followed by `kap.`, and 29 of them are chapter headings. The rest are references to other chapters that happen to wrap onto the start of a line.
 - **A paragraph can have several wordings at once.** 152 paragraphs in skollagen have more than one wording in the text, each with its own dates. 5 kap. 12 § has two, and they differ by one word: a pupil the rektor moves temporarily may be taught in a *särskild* undervisningsgrupp until 30 June 2028, and in a *mindre* undervisningsgrupp from 1 July 2028.
 
-A citation that gets any of these wrong points at the wrong paragraph, or at the right paragraph on the wrong date, and nothing in the output shows it.
+A parser that gets any of these wrong cites the wrong paragraph or the wrong wording. Nothing in its output shows the error.
 
 ## Results
 
@@ -30,7 +30,7 @@ Six statutes, pinned as riksdagen served them in August 2026 and verified by che
 
 A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
 
-Skollagen is also checked against a ground truth. All 98 checks pass: 59 against the ground truth and 39 invariant checks. The ground truth was read from the statute text. Four of its eight provisions are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
+Skollagen is also checked against a ground truth. All 98 checks pass: 59 against the ground truth and 39 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
 
 On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,217 provisions.
 
@@ -38,7 +38,7 @@ All figures, the baseline and the definitions are in [benchmark/RESULTS.md](benc
 
 ## Method
 
-The ground truth covers eight paragraphs of one statute. Every provision of all six statutes is also checked with invariants: properties that must hold for every provision of every statute. They need no ground truth, so they also run on the text riksdagen serves today.
+Eight paragraphs of one statute say little about the other five. Every provision of all six statutes is therefore also checked with invariants, which are properties that must hold whatever the statute says. They need no ground truth, so they also run on the text riksdagen serves today.
 
 - No paragraph number is missing inside a chapter. A missing number means a paragraph marker the parser did not see.
 - No paragraph has two wordings in force on the same date.
@@ -48,7 +48,7 @@ The ground truth covers eight paragraphs of one statute. Every provision of all 
 
 Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last three were each shown to fail: with the fix reverted, each one reports its defect on the pinned corpus.
 
-The score reached 100 % four times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported two repealed paragraphs as law in force, read each statute's transitional provisions into its last paragraph and ended 997 of its 2,146 provisions with the heading of the next section. [docs/METHOD.md](docs/METHOD.md) lists every defect the invariants found and how each one showed.
+The score reached 100 % four times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported two repealed paragraphs as law in force, read each statute's transitional provisions into its last paragraph and ended 997 of the 2,146 provisions with the heading of the next section. [docs/METHOD.md](docs/METHOD.md) lists every defect found so far and how each one showed.
 
 ## Quick start
 
@@ -72,13 +72,13 @@ To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--curr
 - **Repeal dates are unknown.** The text names the act that repealed a paragraph but not the date it took effect, so a repealed paragraph is treated as not in force on any date.
 - **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
 - **One heading per wording.** When a section heading changes on a date, a provision carries the heading nearest above it in the text, which may not be the one in force on the date asked.
-- **A small sample.** Six consolidated acts in the same house format. Förordningar and older statutes are untested, and only eight provisions of skollagen are checked against a ground truth.
+- **A small sample.** Six consolidated acts in the same house format. Förordningar and older statutes are untested, and only eight paragraphs of skollagen are checked against a ground truth.
 - **Invariants only find inconsistencies.** A wrong text that is consistent with itself passes all of them.
 - **Not the authentic text.** The consolidation is Regeringskansliet's. The statute as published in Svensk författningssamling is what applies.
 
 ## Possible use
 
-A parent of a child with an NPF diagnosis could quote the paragraph of skollagen that a school's decision rests on, in the wording in force today or on a coming date, with the act that gave it that wording.
+A parent of a child with ADHD or autism could quote the paragraph of skollagen that a school's decision rests on, in the wording in force today or on a coming date, with the act that gave it that wording.
 
 ## Licence and source
 
