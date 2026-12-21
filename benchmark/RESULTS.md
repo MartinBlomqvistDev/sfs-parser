@@ -16,29 +16,30 @@ Recorded 2026-12-21.
 | Checks | Passed | Total |
 |---|---:|---:|
 | Ground truth | 59 | 59 |
-| Invariants | 40 | 40 |
-| **All** | **99** | **99** |
+| Invariants | 41 | 41 |
+| **All** | **100** | **100** |
 
-The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_truth.yaml): the header fields, the chapter list, eight paragraphs read from the statute text (wordings, heading, amending act, validity dates and a phrase from each wording) and four addresses that must not exist. The 40 invariant checks need no ground truth:
+The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_truth.yaml): the header fields, the chapter list, eight paragraphs read from the statute text (wordings, heading, amending act, validity dates and a phrase from each wording) and four addresses that must not exist. The 41 invariant checks need no ground truth:
 
 - no missing paragraph number in any of the 31 chapters that have paragraphs (31 checks)
 - no address with two wordings in force on any of three dates (3)
 - no repealed or renumbered provision in force on any of the same dates (3)
 - no transitional provisions or annexes inside a provision (1)
 - no section heading inside a provision (1)
+- no provision without the heading it sits under (1)
 - no other paragraph's marker inside a provision (1)
 
 ### Invariants over every provision
 
-| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Paragraphs in text |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| skollagen (2010:800) | 2026:1621 | 32 | 1203 | 155 | 17 | 0 | 0 | 0 | 0 | 0 | 0 |
-| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| kommunallagen (2017:725) | 2026:836 | 13 | 334 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 359 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 120 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | | **2153** | | | **0** | **0** | **0** | **0** | **0** | **0** |
+| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Missing headings | Paragraphs in text |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| skollagen (2010:800) | 2026:1621 | 32 | 1203 | 155 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| kommunallagen (2017:725) | 2026:836 | 13 | 334 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 359 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 120 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | | **2153** | | | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
 
 Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
 
@@ -49,21 +50,22 @@ Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
 - **Repealed in force** counts provisions in force whose own text opens by saying that they have been repealed or renumbered.
 - **Back matter** counts provisions holding an `Övergångsbestämmelser` or `Bilaga` heading.
 - **Headings in text** counts provisions that do not end as a paragraph does, or that hold a `/Rubriken` or `/Kapitlet` line.
+- **Missing headings** counts provisions without a heading although an earlier one in the chapter has one.
 - **Paragraphs in text** counts markers of other paragraphs inside a provision, the sign of a lettered paragraph or a second wording the parser did not see.
 
 ## Current text
 
 Fetched 2026-12-21.
 
-| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Paragraphs in text |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| skollagen (2010:800) | 2026:1636 | 35 | 1274 | 175 | 17 | 0 | 0 | 0 | 0 | 0 | 0 |
-| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| kommunallagen (2017:725) | 2026:1991 | 13 | 336 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 358 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 119 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | | **2224** | | | **0** | **0** | **0** | **0** | **0** | **0** |
+| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Missing headings | Paragraphs in text |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| skollagen (2010:800) | 2026:1636 | 35 | 1274 | 175 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| kommunallagen (2017:725) | 2026:1991 | 13 | 336 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 358 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 119 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | | **2224** | | | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
 
 Dates tested for clashes and repeals: 2026-12-21, 2026-08-26, 2028-07-01, 2029-01-01.
 
@@ -71,6 +73,6 @@ Socialtjänstlagen and arbetsmiljölagen carry the same SFS number as their pinn
 
 ## Baseline: the parser as ported
 
-Recorded 2026-12-21 on the pinned corpus, before any defect was fixed: **93 of 93** checks passed on skollagen (59 ground truth, 34 invariants), with 2,146 provisions and no gaps or clashes across the six statutes. Only the gap and clash invariants existed then. Run on the parser as ported, the invariants added since find 6 repealed in force, 6 back matter, 1,119 headings in text and 7 paragraphs in text.
+Recorded 2026-12-21 on the pinned corpus, before any defect was fixed: **93 of 93** checks passed on skollagen (59 ground truth, 34 invariants), with 2,146 provisions and no gaps or clashes across the six statutes. Only the gap and clash invariants existed then. Run on the parser as ported, the invariants added since find 15 repealed in force, 6 back matter, 1,121 headings in text, 850 missing headings and 7 paragraphs in text.
 
 Every check passed, and the parser was still wrong in ways those checks could not see. [docs/METHOD.md](../docs/METHOD.md#in-this-repository) lists each defect with its issue and how it shows.

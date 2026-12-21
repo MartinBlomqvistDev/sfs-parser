@@ -505,6 +505,54 @@ class TestHeadings:
             "Tillfällig omplacering",
         ]
 
+    def test_a_heading_covers_every_paragraph_until_the_next_one(self) -> None:
+        """6 § has the heading above 5 §; a new chapter starts without a heading."""
+        body = (
+            "1 kap. Inledning\n\n4 § Fyra.\n\nUtformningen av utbildningen\n\n5 § Fem.\n\n"
+            "6 § Sex.\n\nAvgifter\n\n7 § Sju.\n\n2 kap. Huvudmän\n\n1 § Ett.\n"
+        )
+        statute = parse_statute(build(body))
+        assert [p.heading for p in statute.provisions] == [
+            None,
+            "Utformningen av utbildningen",
+            "Utformningen av utbildningen",
+            "Avgifter",
+            None,
+        ]
+
+    def test_a_heading_that_ends_in_an_abbreviation(self) -> None:
+        """'Varor, tjänster och bostäder m.m.' is a heading in diskrimineringslagen."""
+        body = (
+            "2 kap. Förbud\n\nStöd\n\n11 § Elva.\n\n"
+            "Varor, tjänster och bostäder m.m.\n\n12 § Tolv.\n"
+        )
+        eleven, twelve = parse_statute(build(body)).provisions
+        assert eleven.text == "11 § Elva."
+        assert twelve.heading == "Varor, tjänster och bostäder m.m."
+
+    def test_a_last_line_of_law_that_ends_in_an_abbreviation_is_not_a_heading(self) -> None:
+        """A block with a sentence break inside it is law."""
+        body = (
+            "5 kap. Test\n\n1 § Ett.\n\nRegler finns i 57 kap. Här nämns ägare m.fl.\n\n2 § Två.\n"
+        )
+        one, two = parse_statute(build(body)).provisions
+        assert one.text.endswith("m.fl.")
+        assert two.heading is None
+
+    def test_law_that_lacks_its_full_stop_is_not_a_heading(self) -> None:
+        """A block that closes with its amending act belongs to the paragraph above."""
+        body = "5 kap. Test\n\n1 § Ett.\n\nDetta gäller också pengar. Lag (2020:1027)\n\n2 § Två.\n"
+        one, two = parse_statute(build(body)).provisions
+        assert one.text.endswith("Lag (2020:1027)")
+        assert two.heading is None
+
+    def test_the_document_header_is_not_a_heading(self) -> None:
+        """In a statute without chapters, 1 § can follow the header directly."""
+        text = build("1 § Ett.\n").replace(
+            "\n\n1 §", "\nKälla: Regeringskansliet / Lagrummet\n\n\n1 §"
+        )
+        assert parse_statute(text).provisions[0].heading is None
+
 
 class TestText:
     """The quoted text of a provision."""

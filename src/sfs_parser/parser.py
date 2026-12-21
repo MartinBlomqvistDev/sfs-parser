@@ -378,8 +378,9 @@ def _reads_as_heading(text: str) -> bool:
     """Return True if a block of text has the shape of a heading.
 
     A heading opens with a capital letter and does not end like a sentence or a
-    list item. A paragraph marker opens with a digit and a validity marker with a
-    slash, so neither passes.
+    list item, unless the full stop belongs to 'm.m.' or 'm.fl.' A block that names
+    its amending act is law that lacks its full stop. A paragraph marker opens with
+    a digit and a validity marker with a slash, so neither passes.
 
     Args:
         text: The block, with its lines joined.
@@ -387,7 +388,11 @@ def _reads_as_heading(text: str) -> bool:
     Returns:
         True when the text can be a heading.
     """
-    return text[:1].isupper() and not text.endswith((".", ",", ":"))
+    if not text[:1].isupper() or patterns.CLOSING_ACT.search(text):
+        return False
+    if patterns.CLOSING_ABBREVIATION.search(text):
+        return patterns.SENTENCE_BREAK.search(text) is None
+    return not text.endswith((".", ",", ":"))
 
 
 def _opens_heading(lines: list[str], index: int) -> bool:
@@ -473,10 +478,10 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
         valid_from = valid_from or start.valid_from
         valid_until = valid_until or start.valid_until
 
-        # A later wording of the same paragraph follows the earlier one with no
-        # section heading between them, so it inherits the heading it sits under.
+        # A heading covers every paragraph below it until the next one, so a
+        # paragraph with none directly above it inherits the one before it.
         heading = headings[offset][1]
-        if heading is None and provisions and provisions[-1].paragraph == designation:
+        if heading is None and provisions:
             heading = provisions[-1].heading
 
         text = _clean_text(block)
@@ -498,6 +503,25 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
             )
         )
     return provisions
+
+
+def _header_end(lines: list[str]) -> int:
+    """Return the last line of the document's header block.
+
+    Without chapters the body starts right after the header, whose last line,
+    'Källa: Regeringskansliet / Lagrummet', would otherwise read as the heading of
+    1 §.
+
+    Args:
+        lines: All lines of the document.
+
+    Returns:
+        Index of the last header line.
+    """
+    index = next(i for i, line in enumerate(lines) if patterns.HEADER_FIELD.match(line))
+    while index + 1 < len(lines) and lines[index + 1].strip():
+        index += 1
+    return index
 
 
 def _normalise(text: str) -> str:
@@ -549,7 +573,7 @@ def parse_statute(text: str) -> Statute:
         # Many statutes have no chapters: förvaltningslagen (2017:900) has 49
         # paragraphs and no 'kap.' anywhere. The whole body becomes one implicit
         # chapter so such documents are not parsed as empty.
-        chapter_starts = [ChapterStart(0, "", "", None, None)]
+        chapter_starts = [ChapterStart(_header_end(lines), "", "", None, None)]
 
     chapters = [
         Chapter(

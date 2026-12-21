@@ -30,7 +30,7 @@ Six statutes, pinned as riksdagen served them in August 2026 and verified by che
 
 A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
 
-Skollagen is also checked against a ground truth. All 99 checks pass: 59 against the ground truth and 40 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
+Skollagen is also checked against a ground truth. All 100 checks pass: 59 against the ground truth and 41 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
 
 On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,224 provisions.
 
@@ -45,11 +45,12 @@ Eight paragraphs of one statute say little about the other five. Every provision
 - No provision whose own text says it has been repealed or renumbered is reported as in force.
 - No provision contains transitional provisions or an annex.
 - No provision contains a section heading.
+- No provision lacks a heading when an earlier paragraph in the chapter has one.
 - No provision contains the marker of another paragraph.
 
-Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last four were each shown to fail: with the fix reverted, each one reports its defect on the pinned corpus.
+Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last five were each shown to fail: with the fix reverted, each one reports its defect on the pinned corpus.
 
-The score reached 100 % six times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported two repealed paragraphs as law in force, read each statute's transitional provisions into its last paragraph and ended 1,119 of the 2,146 provisions with the heading of the next section. The fifth passed 98 of 98 while seven wordings lay hidden inside the paragraph before them. The sixth passed 99 of 99 while 98 provisions still ended with a heading, because the invariant looked only for headings the parser had already found. [docs/METHOD.md](docs/METHOD.md) lists every defect found so far and how each one showed.
+The score reached 100 % seven times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported five paragraphs that no longer exist as law in force, read each statute's transitional provisions into its last paragraph and ended 1,121 of the 2,146 provisions with the heading of the next section. The fifth passed 98 of 98 while seven wordings lay hidden inside the paragraph before them. The sixth passed 99 of 99 while 98 provisions still ended with a heading, because the invariant looked only for headings the parser had already found. The seventh passed 99 of 99 too. Three paragraphs that had been repealed or renumbered were still reported as law in force, and 726 provisions lacked the heading they sit under. [docs/METHOD.md](docs/METHOD.md) lists every defect found so far and how each one showed.
 
 ## Quick start
 

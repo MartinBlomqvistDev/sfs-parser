@@ -137,7 +137,8 @@ def headings_in_text(statute: Statute) -> list[str]:
     full stop, a colon or a closing parenthesis and a heading does not, so the test
     needs no help from the headings the parser found. A sentence that repeals or
     renumbers the paragraph may lack its full stop and is let through. The test also
-    looks for '/Rubriken' and '/Kapitlet' marker lines anywhere in the text.
+    looks for '/Rubriken' and '/Kapitlet' marker lines anywhere in the text, and for
+    a last block of one line that ends in 'm.m.' or 'm.fl.', as some headings do.
 
     Args:
         statute: The parsed statute.
@@ -150,7 +151,34 @@ def headings_in_text(statute: Statute) -> list[str]:
         is_note = "\n" not in provision.text and patterns.VACATED_SENTENCE.match(provision.text)
         ends_as_heading = not is_note and not provision.text.endswith((".", ":", ")"))
         lines = [line.strip() for line in provision.text.split("\n")]
-        if ends_as_heading or any(patterns.HEADING_MARKER_LINE.match(line) for line in lines):
+        has_marker = any(patterns.HEADING_MARKER_LINE.match(line) for line in lines)
+        *_, before, last = ["", *lines]
+        ends_in_abbreviation = (
+            not before and last[:1].isupper() and patterns.CLOSING_ABBREVIATION.search(last)
+        )
+        if ends_as_heading or has_marker or ends_in_abbreviation:
+            found.append(_address(provision.chapter, provision.paragraph))
+    return found
+
+
+def missing_headings(statute: Statute) -> list[str]:
+    """Find provisions without a heading although an earlier one in the chapter has one.
+
+    A section heading covers every paragraph below it until the next heading, so
+    once a chapter has a heading no later paragraph can lack one.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        One description per such provision, e.g. '1 kap. 6 §'.
+    """
+    found: list[str] = []
+    chapters_with_heading: set[str] = set()
+    for provision in statute.provisions:
+        if provision.heading:
+            chapters_with_heading.add(provision.chapter)
+        elif provision.chapter in chapters_with_heading:
             found.append(_address(provision.chapter, provision.paragraph))
     return found
 
@@ -192,6 +220,7 @@ def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
         "Repealed in force": repealed_in_force(statute, dates),
         "Back matter": back_matter_in_provisions(statute),
         "Headings in text": headings_in_text(statute),
+        "Missing headings": missing_headings(statute),
         "Paragraphs in text": paragraphs_in_text(statute),
     }
 
