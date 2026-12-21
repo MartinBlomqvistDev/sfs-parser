@@ -19,7 +19,7 @@ Recorded 2026-12-21.
 | Invariants | 39 | 39 |
 | **All** | **98** | **98** |
 
-The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_truth.yaml): the header fields, the chapter list, eight provisions read by hand (wordings, heading, amending act, validity dates and a phrase from each wording) and four addresses that must not exist. The 39 invariant checks need no ground truth:
+The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_truth.yaml): the header fields, the chapter list, eight provisions read from the statute text (wordings, heading, amending act, validity dates and a phrase from each wording) and four addresses that must not exist. The 39 invariant checks need no ground truth:
 
 - no missing paragraph number in any of the 31 chapters that have paragraphs (31 checks)
 - no address with two wordings in force on any of three dates (3)

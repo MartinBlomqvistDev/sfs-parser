@@ -22,7 +22,7 @@ def ground_truth_table(ground_truth: Tally, invariants: Tally) -> str:
     """Format the skollagen checks as a Markdown table.
 
     Args:
-        ground_truth: Checks against the hand-verified ground truth.
+        ground_truth: Checks against the ground truth.
         invariants: Invariant checks on the same statute.
 
     Returns:
