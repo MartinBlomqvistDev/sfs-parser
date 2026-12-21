@@ -1,0 +1,7 @@
+# Default settings for fetching statute text. Riksdagen's document API serves the
+# latest consolidation of each statute as plain text at
+# <base_url>/sfs-<year>-<number>.text. Override with your own file via --settings.
+
+base_url: https://data.riksdagen.se/dokument
+timeout_seconds: 60.0
+cache_dir: data/sfs
