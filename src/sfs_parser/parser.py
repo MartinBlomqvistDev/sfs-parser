@@ -1,0 +1,403 @@
+# Structural parser for consolidated SFS text from riksdagen's document API. The
+# hard part is that neither chapter headings nor paragraph starts can be found by
+# pattern alone, because cross-references wrap onto the start of a line. Two
+# structural signals separate them: a real marker opens a new block, and chapter
+# numbers increase through the document.
+
+from datetime import date
+
+from sfs_parser import patterns
+from sfs_parser.chapter import Chapter
+from sfs_parser.chapter_start import ChapterStart
+from sfs_parser.provision import Provision
+from sfs_parser.statute import Statute
+
+# A chapter title that ends this way is a cross-reference fragment, not a heading.
+_CROSS_REFERENCE_ENDINGS = (",", " eller", " och", " samt")
+
+_MAX_HEADING_LENGTH = 120
+
+
+def chapter_sort_key(designation: str) -> tuple[int, str]:
+    """Return a sortable key for a chapter designation.
+
+    Orders '6' before '6 a' before '7', which is the order they appear in the
+    statute and the order the monotonicity filter relies on.
+
+    Args:
+        designation: Chapter designation as printed, e.g. '5' or '6 a'.
+
+    Returns:
+        A (number, letter) tuple; the letter is empty for an unlettered chapter.
+    """
+    parts = designation.split()
+    return int(parts[0]), parts[1] if len(parts) > 1 else ""
+
+
+def _is_cross_reference_title(title: str) -> bool:
+    """Return True if a chapter title is really a wrapped cross-reference.
+
+    Args:
+        title: The text following 'N kap.' on the candidate line.
+
+    Returns:
+        True when the title is empty, carries a section sign or trails into a list.
+    """
+    if not title:
+        return True
+    if "§" in title:
+        return True
+    return title.endswith(_CROSS_REFERENCE_ENDINGS)
+
+
+def _blank_before(lines: list[str], index: int) -> bool:
+    """Return True if the line at ``index`` opens a new block.
+
+    A chapter-level validity marker counts as an opener, because it stands
+    directly above the heading it applies to with no blank line between.
+
+    Args:
+        lines: All lines of the document.
+        index: Index of the line to test.
+
+    Returns:
+        True when the previous line is blank or a chapter marker, or the line is
+        the first in the document.
+    """
+    if index == 0:
+        return True
+    previous = lines[index - 1].strip()
+    if not previous:
+        return True
+    return patterns.CHAPTER_VALIDITY.match(previous) is not None
+
+
+def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
+    """Locate real chapter headings, rejecting wrapped cross-references.
+
+    A candidate must open a new block, its designation must sort after every
+    chapter already accepted, and its title must not read as a cross-reference
+    fragment. A heading whose title wraps onto a second line is joined first.
+
+    Args:
+        lines: All lines of the document.
+
+    Returns:
+        ChapterStart entries in document order.
+    """
+    starts: list[ChapterStart] = []
+    highest_so_far = (0, "")
+    pending_from: date | None = None
+    pending_until: date | None = None
+
+    for index, line in enumerate(lines):
+        chapter_validity = patterns.CHAPTER_VALIDITY.match(line.strip())
+        if chapter_validity is not None:
+            phrase, letter, iso = chapter_validity.groups()
+            parsed = date.fromisoformat(iso)
+            if letter == "I" or phrase == "träder i kraft":
+                pending_from = parsed
+            else:
+                pending_until = parsed
+            continue
+
+        match = patterns.CHAPTER.match(line)
+        if match is None:
+            continue
+        if not _blank_before(lines, index):
+            continue
+
+        designation = match.group(1)
+        key = chapter_sort_key(designation)
+        if key <= highest_so_far:
+            continue
+
+        # Join a wrapped heading before testing it: its first line often ends in
+        # 'och' or a comma, which is also how a cross-reference fragment ends.
+        title = match.group(2).strip()
+        follows = lines[index + 1].strip() if index + 1 < len(lines) else ""
+        after = lines[index + 2].strip() if index + 2 < len(lines) else ""
+        if follows and not after and patterns.PARAGRAPH.match(follows) is None:
+            title = f"{title} {follows}"
+
+        if _is_cross_reference_title(title):
+            continue
+
+        starts.append(ChapterStart(index, designation, title, pending_from, pending_until))
+        highest_so_far = key
+        pending_from = None
+        pending_until = None
+
+    return starts
+
+
+def find_paragraph_starts(lines: list[str], begin: int, end: int) -> list[tuple[int, str]]:
+    """Locate real paragraph markers inside one chapter's line range.
+
+    Args:
+        lines: All lines of the document.
+        begin: First line index of the chapter body.
+        end: Line index one past the chapter body.
+
+    Returns:
+        Tuples of (line index, paragraph designation) in document order.
+    """
+    starts: list[tuple[int, str]] = []
+    for index in range(begin, min(end, len(lines))):
+        match = patterns.PARAGRAPH.match(lines[index])
+        if match is None:
+            continue
+        if not _blank_before(lines, index):
+            continue
+        starts.append((index, match.group(1)))
+    return starts
+
+
+def _parse_validity(block: str) -> tuple[date | None, date | None]:
+    """Extract the in-force interval from a provision's raw text.
+
+    Markers prefixed with 'Rubriken' date the section heading rather than the
+    provision and are ignored here.
+
+    Args:
+        block: The provision text including any validity markers.
+
+    Returns:
+        A (valid_from, valid_until) pair, either of which may be None.
+    """
+    valid_from: date | None = None
+    valid_until: date | None = None
+    for rubrik, phrase, letter, iso, _act in patterns.VALIDITY.findall(block):
+        if rubrik:
+            continue
+        parsed = date.fromisoformat(iso)
+        if letter == "I" or phrase.lower() == "träder i kraft":
+            valid_from = parsed
+        else:
+            valid_until = parsed
+
+    renumber = patterns.RENUMBER.search(block)
+    if renumber is not None and valid_until is None:
+        valid_until = date.fromisoformat(renumber.group(2))
+
+    return valid_from, valid_until
+
+
+def _parse_renumbering(block: str) -> str | None:
+    """Return the address this paragraph is renumbered to, if any.
+
+    Args:
+        block: The provision text.
+
+    Returns:
+        The new address, e.g. '12 kap. 7 c §', or None.
+    """
+    match = patterns.RENUMBER.search(block)
+    return match.group(1).strip() if match else None
+
+
+def _parse_undetermined_entry(block: str) -> bool:
+    """Return True if this wording enters force on a date not yet set.
+
+    Args:
+        block: The provision text.
+
+    Returns:
+        True when a 'Träder i kraft I:den dag som regeringen bestämmer' marker
+        is present.
+    """
+    return any(
+        letter == "I" or phrase == "Träder i kraft"
+        for phrase, letter in patterns.UNDETERMINED.findall(block)
+    )
+
+
+def _parse_repeal(block: str) -> str | None:
+    """Return the SFS number that repealed this paragraph, if it is repealed.
+
+    Args:
+        block: The provision text.
+
+    Returns:
+        An SFS number such as '2015:73', or None when the paragraph still exists.
+    """
+    match = patterns.REPEALED.search(block)
+    return match.group(1) if match else None
+
+
+def _parse_amendment(block: str) -> str | None:
+    """Extract the SFS number of the act that produced this wording.
+
+    Takes the last match, because a provision may cite other statutes before
+    naming its own amending act at the end.
+
+    Args:
+        block: The provision text.
+
+    Returns:
+        An SFS number such as '2026:1198', or None if the provision is original.
+    """
+    matches = patterns.AMENDMENT.findall(block)
+    return matches[-1] if matches else None
+
+
+def _clean_text(block: str) -> str:
+    """Strip validity markers and repair the line break they leave behind.
+
+    Removing a marker from '12 § /Upphör att gälla U:2028-07-01/' leaves the
+    paragraph designation on its own line, which would make every amended
+    provision quote differently from an unamended one. The designation is
+    rejoined with the first line of body text.
+
+    Args:
+        block: The raw provision text.
+
+    Returns:
+        The text with markers removed and the opening line repaired.
+    """
+    without_markers = patterns.VALIDITY.sub("", block)
+    without_markers = patterns.RENUMBER.sub("", without_markers)
+    without_markers = patterns.UNDETERMINED.sub("", without_markers)
+    lines = [line.rstrip() for line in without_markers.split("\n")]
+
+    while len(lines) > 1 and patterns.DANGLING_DESIGNATION.match(lines[0]):
+        remainder = lines[1].lstrip()
+        if not remainder:
+            del lines[1]
+            continue
+        lines[0] = f"{lines[0].rstrip()} {remainder}"
+        del lines[1]
+
+    return "\n".join(lines).strip()
+
+
+def _nearest_heading(lines: list[str], paragraph_index: int, floor: int) -> str | None:
+    """Find the section heading immediately above a paragraph marker.
+
+    A section heading is a short line that opens a block and is not itself a
+    paragraph marker. Scans upward past blank lines and stops at the first other
+    line, so a paragraph in the middle of a section returns None.
+
+    Args:
+        lines: All lines of the document.
+        paragraph_index: Line index of the paragraph marker.
+        floor: Line index at or below which not to scan, normally the chapter start.
+
+    Returns:
+        The heading text, or None when the paragraph does not open a section.
+    """
+    cursor = paragraph_index - 1
+    while cursor > floor and not lines[cursor].strip():
+        cursor -= 1
+    if cursor <= floor:
+        return None
+
+    candidate = lines[cursor].strip()
+    if not candidate or len(candidate) > _MAX_HEADING_LENGTH:
+        return None
+    if patterns.PARAGRAPH.match(lines[cursor]) is not None:
+        return None
+    if candidate.endswith((".", ",", ":", "§")):
+        return None
+    if not _blank_before(lines, cursor):
+        return None
+    return candidate
+
+
+def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Provision]:
+    """Parse every provision inside one chapter's line range.
+
+    Args:
+        lines: All lines of the document.
+        start: The chapter's heading and any chapter-level validity.
+        end: Line index one past the chapter body.
+
+    Returns:
+        The chapter's provisions in document order.
+    """
+    provisions: list[Provision] = []
+    paragraph_starts = find_paragraph_starts(lines, start.line + 1, end)
+
+    for offset, (paragraph_index, designation) in enumerate(paragraph_starts):
+        is_final = offset + 1 == len(paragraph_starts)
+        body_end = end if is_final else paragraph_starts[offset + 1][0]
+        block = "\n".join(lines[paragraph_index:body_end])
+        valid_from, valid_until = _parse_validity(block)
+        # A chapter-level interval applies to any paragraph that does not set its own.
+        valid_from = valid_from or start.valid_from
+        valid_until = valid_until or start.valid_until
+
+        # A later wording of the same paragraph follows the earlier one with no
+        # section heading between them, so it inherits the heading it sits under.
+        heading = _nearest_heading(lines, paragraph_index, start.line)
+        if heading is None and provisions and provisions[-1].paragraph == designation:
+            heading = provisions[-1].heading
+
+        provisions.append(
+            Provision(
+                chapter=start.designation,
+                chapter_title=start.title,
+                paragraph=designation,
+                heading=heading,
+                text=_clean_text(block),
+                amended_by=_parse_amendment(block),
+                repealed_by=_parse_repeal(block),
+                renumbered_to=_parse_renumbering(block),
+                entry_undetermined=_parse_undetermined_entry(block),
+                valid_from=valid_from,
+                valid_until=valid_until,
+            )
+        )
+    return provisions
+
+
+def parse_statute(text: str) -> Statute:
+    """Parse consolidated SFS text into a Statute of citable provisions.
+
+    Args:
+        text: The full document as returned by
+            ``data.riksdagen.se/dokument/sfs-YYYY-NNN.text``.
+
+    Returns:
+        A Statute whose provisions carry chapter, paragraph, amending act and
+        validity interval.
+
+    Raises:
+        ValueError: If the text carries no 'SFS nr:' header line.
+    """
+    lines = text.split("\n")
+
+    sfs_match = patterns.SFS_NUMBER.search(text)
+    if sfs_match is None:
+        raise ValueError("Not an SFS document: no 'SFS nr:' header line found")
+    sfs_number = sfs_match.group(1)
+
+    amended_match = patterns.AMENDED_THROUGH.search(text)
+    amended_through = amended_match.group(1) if amended_match else None
+
+    title = next((line.strip() for line in lines if line.strip()), sfs_number)
+
+    chapter_starts = find_chapter_starts(lines)
+    if not chapter_starts:
+        # Many statutes have no chapters: förvaltningslagen (2017:900) has 49
+        # paragraphs and no 'kap.' anywhere. The whole body becomes one implicit
+        # chapter so such documents are not parsed as empty.
+        chapter_starts = [ChapterStart(0, "", "", None, None)]
+
+    chapters = [
+        Chapter(designation=start.designation, title=start.title, line=start.line)
+        for start in chapter_starts
+    ]
+    provisions: list[Provision] = []
+    for position, start in enumerate(chapter_starts):
+        is_last = position + 1 == len(chapter_starts)
+        end = len(lines) if is_last else chapter_starts[position + 1].line
+        provisions.extend(_parse_chapter(lines, start, end))
+
+    return Statute(
+        sfs_number=sfs_number,
+        title=title,
+        amended_through=amended_through,
+        chapters=chapters,
+        provisions=provisions,
+    )

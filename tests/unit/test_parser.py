@@ -1,0 +1,283 @@
+# Unit tests for the structural parser and the provision model. Each test
+# reproduces a layout that occurs in real statutes: skollagen, kommunallagen,
+# socialtjänstlagen or förvaltningslagen. The fixtures are synthetic so the suite
+# needs no network and no cached corpus.
+
+from datetime import date
+
+import pytest
+
+from sfs_parser import Provision, parse_statute
+from sfs_parser.parser import chapter_sort_key, find_chapter_starts
+
+_HEADER = """Testlag (2010:800)
+
+SFS nr:     2010:800
+Departement/myndighet:   Utbildningsdepartementet
+Utfärdad:   2010-06-23
+Ändrad:     t.o.m. SFS 2026:1621
+
+"""
+
+
+def build(body: str) -> str:
+    """Prefix a document body with a valid SFS header block.
+
+    Args:
+        body: The chapter and paragraph text to parse.
+
+    Returns:
+        A complete document the parser will accept.
+    """
+    return _HEADER + body
+
+
+class TestHeader:
+    """The header block: SFS number, amendment level and title."""
+
+    def test_reads_sfs_number_and_amendment_level(self) -> None:
+        """The header fields are read from their own lines."""
+        statute = parse_statute(build("1 kap. Inledning\n\n1 § Text här.\n"))
+        assert statute.sfs_number == "2010:800"
+        assert statute.amended_through == "2026:1621"
+        assert statute.title == "Testlag (2010:800)"
+
+    def test_rejects_a_document_that_is_not_sfs(self) -> None:
+        """Text without an 'SFS nr:' line fails loudly."""
+        with pytest.raises(ValueError, match="SFS nr"):
+            parse_statute("Just some text\n\n1 § Not a statute.\n")
+
+
+class TestChapterDetection:
+    """Chapter headings, as against cross-references that wrap onto a new line."""
+
+    def test_finds_a_plain_chapter(self) -> None:
+        """A heading opening a block is a chapter."""
+        statute = parse_statute(build("5 kap. Trygghet och studiero\n\n1 § Text.\n"))
+        assert statute.chapter_designations == ["5"]
+        assert statute.chapters[0].title == "Trygghet och studiero"
+
+    def test_rejects_a_wrapped_cross_reference(self) -> None:
+        """'7 kap. 23 §, eller' at the start of a line is part of a list."""
+        body = "1 kap. Inledning\n\n1 § Se vidare\n\n7 kap. 23 §, eller\n\n2 § Mer text.\n"
+        statute = parse_statute(build(body))
+        assert statute.chapter_designations == ["1"]
+
+    def test_finds_a_lettered_chapter(self) -> None:
+        """'6 a kap.' is its own chapter, not part of 6 kap."""
+        body = "6 kap. Först\n\n1 § Ett.\n\n6 a kap. Sedan\n\n1 § Två.\n"
+        statute = parse_statute(build(body))
+        assert statute.chapter_designations == ["6", "6 a"]
+        assert [p.chapter for p in statute.provisions] == ["6", "6 a"]
+
+    def test_joins_a_wrapped_heading_that_breaks_after_och(self) -> None:
+        """A heading wrapping after 'och' is joined before the cross-reference test."""
+        body = (
+            "3 kap. Kommunernas och regionernas organisation och\nverksamhetsformer\n\n1 § Text.\n"
+        )
+        statute = parse_statute(build(body))
+        assert statute.chapters[0].title == (
+            "Kommunernas och regionernas organisation och verksamhetsformer"
+        )
+
+    def test_keeps_a_repealed_chapter_with_no_paragraphs(self) -> None:
+        """A repealed chapter keeps its heading and has no provisions."""
+        body = "8 kap. Förskolan\n\n1 § Ett.\n\n9 kap. Har upphävts genom lag (2025:729).\n\n"
+        body += "10 kap. Grundskolan\n\n1 § Två.\n"
+        statute = parse_statute(build(body))
+        assert statute.chapter_designations == ["8", "9", "10"]
+        assert not [p for p in statute.provisions if p.chapter == "9"]
+
+    def test_parses_a_statute_with_no_chapters(self) -> None:
+        """A statute without chapters becomes one implicit chapter."""
+        statute = parse_statute(build("1 § Denna lag gäller.\n\n2 § Och även detta.\n"))
+        assert statute.chapter_designations == [""]
+        assert [p.paragraph for p in statute.provisions] == ["1", "2"]
+
+    def test_chapter_sort_key_orders_letters_after_the_bare_number(self) -> None:
+        """'6' sorts before '6 a', which sorts before '7'."""
+        assert chapter_sort_key("6") < chapter_sort_key("6 a") < chapter_sort_key("7")
+
+    def test_chapter_marker_line_does_not_hide_the_heading(self) -> None:
+        """A chapter marker directly above a heading dates the chapter."""
+        body = (
+            "19 kap. Anmälan\n\n1 § Ett.\n\n"
+            "/Kapitlet träder i kraft I:2027-01-02/\n"
+            "19 a kap. Allvarssamtal\n\n1 § Två.\n"
+        )
+        statute = parse_statute(build(body))
+        assert statute.chapter_designations == ["19", "19 a"]
+        later = statute.find("19 a", "1")[0]
+        assert later.valid_from == date(2027, 1, 2)
+
+
+class TestParagraphDetection:
+    """Paragraph markers, as against cross-references that wrap onto a new line."""
+
+    def test_rejects_wrapped_cross_references(self) -> None:
+        """Wrapped fragments such as '5 d §.' and '7 § är' are not paragraphs."""
+        body = (
+            "1 kap. Inledning\n\n"
+            "1 § Avgifter för ansökningar enligt\n"
+            "5 d §. Lag (2022:1088).\n\n"
+            "2 § Om kraven i 22 kap. 5 eller\n"
+            "7 § är uppfyllda.\n"
+        )
+        statute = parse_statute(build(body))
+        assert [p.paragraph for p in statute.provisions] == ["1", "2"]
+
+    def test_reads_a_lettered_paragraph(self) -> None:
+        """'13 a §' sits between '13 §' and '14 §'."""
+        body = "5 kap. Test\n\n13 § Ett.\n\n13 a § Två.\n\n14 § Tre.\n"
+        statute = parse_statute(build(body))
+        assert [p.paragraph for p in statute.provisions] == ["13", "13 a", "14"]
+
+
+class TestValidity:
+    """Validity markers, repeals, renumbering and undetermined dates."""
+
+    def test_reads_both_wordings_of_an_amended_paragraph(self) -> None:
+        """A paragraph amended for a future date has two dated wordings."""
+        body = (
+            "5 kap. Trygghet\n\nTillfällig omplacering\n\n"
+            "12 § /Upphör att gälla U:2028-07-01/\n"
+            "En särskild undervisningsgrupp. Lag (2026:1198).\n\n"
+            "12 § /Träder i kraft I:2028-07-01/\n"
+            "En mindre undervisningsgrupp. Lag (2026:1242).\n"
+        )
+        statute = parse_statute(build(body))
+        wordings = statute.find("5", "12")
+        assert len(wordings) == 2
+        assert wordings[0].valid_until == date(2028, 7, 1)
+        assert wordings[0].amended_by == "2026:1198"
+        assert wordings[1].valid_from == date(2028, 7, 1)
+        assert wordings[1].amended_by == "2026:1242"
+
+    def test_exactly_one_wording_is_in_force_on_a_given_date(self) -> None:
+        """The two wordings never overlap."""
+        body = (
+            "5 kap. Trygghet\n\n"
+            "12 § /Upphör att gälla U:2028-07-01/\nGammal text. Lag (2026:1198).\n\n"
+            "12 § /Träder i kraft I:2028-07-01/\nNy text. Lag (2026:1242).\n"
+        )
+        statute = parse_statute(build(body))
+        assert len(statute.in_force_on(date(2026, 8, 26))) == 1
+        assert len(statute.in_force_on(date(2029, 1, 1))) == 1
+        assert "Gammal" in statute.in_force_on(date(2026, 8, 26))[0].text
+        assert "Ny text" in statute.in_force_on(date(2029, 1, 1))[0].text
+
+    def test_reads_the_marker_form_that_carries_the_amending_act(self) -> None:
+        """'/Upphör att gälla U:<date> genom lag (<sfs>)./' sets the end date."""
+        body = (
+            "29 kap. Övrigt\n\n"
+            "28 a § /Upphör att gälla U:2028-07-01 genom lag (2026:1242)./ Text.\n"
+        )
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].valid_until == date(2028, 7, 1)
+
+    def test_ignores_a_marker_that_dates_the_heading_not_the_provision(self) -> None:
+        """A 'Rubriken' marker is stripped without dating the provision."""
+        body = "29 kap. Övrigt\n\n15 § /Rubriken träder i kraft I:2027-01-01/ Text.\n"
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].valid_from is None
+        assert "Rubriken" not in statute.provisions[0].text
+
+    def test_a_repealed_paragraph_is_never_in_force(self) -> None:
+        """A paragraph carrying only 'Har upphävts genom lag' is excluded."""
+        body = "29 kap. Övrigt\n\n15 § Har upphävts genom lag (2015:73).\n"
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].repealed_by == "2015:73"
+        assert not statute.provisions[0].is_in_force_on(date(2026, 8, 26))
+        assert statute.in_force_on(date(2026, 8, 26)) == []
+
+    def test_an_undetermined_entry_date_is_not_treated_as_in_force(self) -> None:
+        """'den dag som regeringen bestämmer' is not in force on any date."""
+        body = "30 kap. Övrigt\n\n6 a § /Träder i kraft I:den dag som regeringen bestämmer/ Text.\n"
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].entry_undetermined
+        assert not statute.provisions[0].is_in_force_on(date(2030, 1, 1))
+
+    def test_a_renumbered_paragraph_stops_being_valid_at_its_old_address(self) -> None:
+        """'/Ny beteckning ... U:<date>/' ends the old address on that date."""
+        body = "12 kap. Insatser\n\n7 a § /Ny beteckning 12 kap. 7 c § U:2027-01-01/ Text.\n"
+        statute = parse_statute(build(body))
+        provision = statute.provisions[0]
+        assert provision.renumbered_to == "12 kap. 7 c §"
+        assert provision.valid_until == date(2027, 1, 1)
+        assert not provision.is_in_force_on(date(2027, 6, 1))
+
+
+class TestHeadings:
+    """Section headings above paragraphs."""
+
+    def test_a_later_wording_inherits_the_heading_of_the_earlier_one(self) -> None:
+        """Both wordings of a paragraph sit under the same heading."""
+        body = (
+            "5 kap. Trygghet\n\nTillfällig omplacering\n\n"
+            "12 § /Upphör att gälla U:2028-07-01/\nGammal. Lag (2026:1198).\n\n"
+            "12 § /Träder i kraft I:2028-07-01/\nNy. Lag (2026:1242).\n"
+        )
+        statute = parse_statute(build(body))
+        assert [p.heading for p in statute.find("5", "12")] == [
+            "Tillfällig omplacering",
+            "Tillfällig omplacering",
+        ]
+
+
+class TestText:
+    """The quoted text of a provision."""
+
+    def test_stripping_a_marker_does_not_strand_the_designation(self) -> None:
+        """The designation is rejoined with the body once the marker is gone."""
+        body = "5 kap. Test\n\n12 § /Upphör att gälla U:2028-07-01/\nBrödtext här.\n"
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].text.startswith("12 § Brödtext här.")
+
+    def test_flat_text_joins_soft_wraps_but_keeps_stycken(self) -> None:
+        """Soft wraps become spaces; blank lines between stycken stay."""
+        provision = Provision(
+            chapter="5",
+            chapter_title="Trygghet",
+            paragraph="12",
+            text="12 § undervisning i en särskild\nundervisningsgrupp enligt\n\nAndra stycket.",
+        )
+        assert "en särskild undervisningsgrupp" in provision.flat_text
+        assert provision.flat_text.count("\n\n") == 1
+
+
+class TestCitation:
+    """Citation strings built from a provision."""
+
+    def test_citation_names_chapter_paragraph_act_and_validity(self) -> None:
+        """A citation carries address, statute, amending act and validity."""
+        provision = Provision(
+            chapter="5",
+            chapter_title="Trygghet",
+            paragraph="12",
+            text="12 § Text.",
+            amended_by="2026:1198",
+            valid_until=date(2028, 7, 1),
+        )
+        assert provision.citation("skollagen", "2010:800") == (
+            "5 kap. 12 § skollagen (2010:800), lydelse enligt lag (2026:1198), "
+            "gäller t.o.m. 2028-07-01"
+        )
+
+    def test_citation_omits_the_chapter_for_a_chapterless_statute(self) -> None:
+        """A statute without chapters is cited by paragraph alone."""
+        provision = Provision(chapter="", chapter_title="", paragraph="5", text="5 § Text.")
+        assert provision.citation("förvaltningslagen", "2017:900") == (
+            "5 § förvaltningslagen (2017:900)"
+        )
+
+
+class TestFindChapterStarts:
+    """The scan that locates chapter headings."""
+
+    def test_returns_line_designation_and_title(self) -> None:
+        """Each start carries its line, designation and title."""
+        lines = build("5 kap. Trygghet och studiero\n\n1 § Text.\n").split("\n")
+        starts = find_chapter_starts(lines)
+        assert len(starts) == 1
+        assert starts[0].designation == "5"
+        assert starts[0].title == "Trygghet och studiero"
