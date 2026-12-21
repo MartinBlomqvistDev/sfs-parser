@@ -1,0 +1,19 @@
+# Files that are generated locally and never committed: environments, tool
+# caches, build output, and statute text fetched at run time.
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+build/
+dist/
+*.egg-info/
+
+# Statute text fetched from data.riksdagen.se by `sfs-parser fetch`
+data/
+
+# Tables written by `sfs-parser export`
+exports/

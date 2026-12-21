@@ -1,0 +1,73 @@
+# Project metadata, dependencies and tool configuration for sfs-parser. This file
+# is the single source for what the package needs and how it is linted, type
+# checked and tested; CI runs exactly the tools configured here.
+
+[project]
+name = "sfs-parser"
+version = "0.1.0"
+description = "Parse consolidated Swedish statute text (SFS) into provisions with chapter, paragraph, wording and validity interval"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Martin Blomqvist", email = "cm.blomqvist@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28",
+    "pydantic>=2.10",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sfs_parser"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "ANN", # annotations on every function
+    "D",   # docstrings on every class, method and function
+    "DTZ", # no naive datetime calls
+    "RUF", # ruff-specific rules
+]
+ignore = [
+    "D100", # files open with a header comment instead of a module docstring
+    "D104", # packages likewise
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+filterwarnings = ["error"]

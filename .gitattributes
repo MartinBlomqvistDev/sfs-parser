@@ -1,0 +1,4 @@
+# Store text with LF line endings on every platform, so that checksums of
+# committed statute text are the same on Windows, macOS and Linux.
+* text=auto eol=lf
+*.gz binary
