@@ -92,6 +92,12 @@ class TestFetch:
         assert path == tmp_path / "cache" / "sfs-2010-800.text"
         assert path.read_text(encoding="utf-8") == "Skollag"
 
+    def test_fetch_to_cache_stores_lf_line_endings(self, tmp_path: Path) -> None:
+        """CRLF as served is stored as LF, byte for byte, on every platform."""
+        settings = make_settings(tmp_path)
+        path = asyncio.run(fetch_to_cache("2010:800", settings, serve("Rad ett\r\nRad två\r\n")))
+        assert path.read_bytes() == "Rad ett\nRad två\n".encode()
+
 
 class TestSettings:
     """Settings read from YAML."""

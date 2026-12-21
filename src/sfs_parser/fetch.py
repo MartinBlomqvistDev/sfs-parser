@@ -73,6 +73,10 @@ async def fetch_to_cache(
 ) -> Path:
     """Download a statute and write it to the cache directory.
 
+    Riksdagen serves CRLF line endings. The text is stored with LF and written as
+    bytes, because ``Path.write_text`` on Windows writes each CRLF as CR CR LF,
+    which reads back as a blank line after every line.
+
     Args:
         sfs_number: SFS number in 'YYYY:NNN' form.
         settings: Settings holding base URL, timeout and cache directory.
@@ -84,5 +88,5 @@ async def fetch_to_cache(
     text = await fetch_statute(sfs_number, settings, client)
     settings.cache_dir.mkdir(parents=True, exist_ok=True)
     target = cache_path(sfs_number, settings.cache_dir)
-    target.write_text(text, encoding="utf-8")
+    target.write_bytes(text.replace("\r\n", "\n").encode("utf-8"))
     return target
