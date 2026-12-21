@@ -85,11 +85,15 @@ CHAPTER_VALIDITY = re.compile(
 )
 
 # A repealed paragraph keeps its number and carries only this sentence, with no
-# validity marker.
+# validity marker. Most print the act in parentheses, '(2015:73).', but some do
+# not: skollagen 7 kap. 11 a § reads 'Har upphävts genom lag 2025:729'. Anchoring
+# to the paragraph's opening keeps a sentence elsewhere in the text, such as an
+# annex note absorbed into the last paragraph, from repealing that paragraph.
 REPEALED = re.compile(
     r"""
+    ^\d+(?:[ ][a-z])?[ ]§\s+  # the paragraph designation that opens the text
     Har[ ]upphävts[ ]genom[ ]lag[ ]
-    \((\d{4}:\d+)\)\.       # the repealing act in parentheses, e.g. '(2015:73).'
+    \(?(\d{4}:\d+)\)?         # the repealing act, with or without parentheses
     """,
     re.VERBOSE,
 )

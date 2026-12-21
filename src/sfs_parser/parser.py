@@ -212,16 +212,17 @@ def _parse_undetermined_entry(block: str) -> bool:
     )
 
 
-def _parse_repeal(block: str) -> str | None:
+def _parse_repeal(text: str) -> str | None:
     """Return the SFS number that repealed this paragraph, if it is repealed.
 
     Args:
-        block: The provision text.
+        text: The provision text with validity markers stripped, so that it opens
+            with the paragraph designation.
 
     Returns:
         An SFS number such as '2015:73', or None when the paragraph still exists.
     """
-    match = patterns.REPEALED.search(block)
+    match = patterns.REPEALED.match(text)
     return match.group(1) if match else None
 
 
@@ -333,15 +334,16 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
         if heading is None and provisions and provisions[-1].paragraph == designation:
             heading = provisions[-1].heading
 
+        text = _clean_text(block)
         provisions.append(
             Provision(
                 chapter=start.designation,
                 chapter_title=start.title,
                 paragraph=designation,
                 heading=heading,
-                text=_clean_text(block),
+                text=text,
                 amended_by=_parse_amendment(block),
-                repealed_by=_parse_repeal(block),
+                repealed_by=_parse_repeal(text),
                 renumbered_to=_parse_renumbering(block),
                 entry_undetermined=_parse_undetermined_entry(block),
                 valid_from=valid_from,
