@@ -30,7 +30,7 @@ Six statutes, pinned as riksdagen served them in August 2026 and verified by che
 
 A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
 
-Skollagen is also checked against a ground truth. All 98 checks pass: 59 against facts read by hand and 39 invariant checks. The ground truth was read from the statute text by hand. Four of its eight provisions are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the hand reading had missed.
+Skollagen is also checked against a ground truth. All 98 checks pass: 59 against the ground truth and 39 invariant checks. The ground truth was read from the statute text. Four of its eight provisions are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
 
 On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,217 provisions.
 
@@ -72,7 +72,7 @@ To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--curr
 - **Repeal dates are unknown.** The text names the act that repealed a paragraph but not the date it took effect, so a repealed paragraph is treated as not in force on any date.
 - **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
 - **One heading per wording.** When a section heading changes on a date, a provision carries the heading nearest above it in the text, which may not be the one in force on the date asked.
-- **A small sample.** Six consolidated acts in the same house format. Förordningar and older statutes are untested, and only eight provisions of skollagen are checked by hand.
+- **A small sample.** Six consolidated acts in the same house format. Förordningar and older statutes are untested, and only eight provisions of skollagen are checked against a ground truth.
 - **Invariants only find inconsistencies.** A wrong text that is consistent with itself passes all of them.
 - **Not the authentic text.** The consolidation is Regeringskansliet's. The statute as published in Svensk författningssamling is what applies.
 

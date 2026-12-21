@@ -1,5 +1,5 @@
-# Checks of a parsed statute against the hand-verified ground truth in
-# ground_truth.yaml: the chapter list, eight provisions read by hand, and
+# Checks of a parsed statute against the ground truth in
+# ground_truth.yaml: the chapter list, eight provisions, and
 # addresses that must not exist. Each check records into a Tally.
 
 from datetime import date
@@ -44,7 +44,7 @@ def check_structure(statute: Statute, expected: dict[str, Any], tally: Tally) ->
 
 
 def check_provision(statute: Statute, case: dict[str, Any], tally: Tally) -> None:
-    """Check one hand-verified provision.
+    """Check one provision of the ground truth.
 
     Args:
         statute: The parsed statute.

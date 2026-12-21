@@ -4,7 +4,7 @@ How the parser is checked, and every defect the checks have found.
 
 ## The problem with a sample
 
-The ground truth covers eight provisions of skollagen, read by hand. A parser can get all eight right and still lose a paragraph elsewhere, date a wording wrongly or quote a heading as law. Nothing in its output says so: a lost paragraph is simply absent, and a wrong date looks like any other date.
+The ground truth covers eight provisions of skollagen, read from the statute text. A parser can get all eight right and still lose a paragraph elsewhere, date a wording wrongly or quote a heading as law. Nothing in its output says so: a lost paragraph is simply absent, and a wrong date looks like any other date.
 
 So the parser is also checked with invariants: properties that must hold for every provision of every statute, whatever the statute says. They need no ground truth, so they run on the six pinned statutes and on any text riksdagen serves today.
 
@@ -30,9 +30,9 @@ The invariants only find inconsistencies. A wording with the wrong text but cons
 
 ## The ground truth
 
-`benchmark/ground_truth.yaml` holds eight provisions of skollagen as amended through SFS 2026:1621. For each it gives the chapter, paragraph and heading, how many wordings exist, the amending act and the dates of each wording, and a phrase each wording must contain. The facts were read from the statute text by hand. Four of the eight provisions (5 kap. 12 and 24 §§, 28 kap. 18 § and 1 kap. 4 §) are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built.
+`benchmark/ground_truth.yaml` holds eight provisions of skollagen as amended through SFS 2026:1621. For each it gives the chapter, paragraph and heading, how many wordings exist, the amending act and the dates of each wording, and a phrase each wording must contain. The facts were read from the statute text. Four of the eight provisions (5 kap. 12 and 24 §§, 28 kap. 18 § and 1 kap. 4 §) are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built.
 
-The chapter list was completed afterwards. The hand reading counted 29 chapters; the invariants found the three lettered chapters (6 a, 17 a and 26 a kap.) and the repealed 9 kap. Both corrections were checked by reading the statute text.
+The chapter list was completed afterwards. The first reading counted 29 chapters; the invariants found the three lettered chapters (6 a, 17 a and 26 a kap.) and the repealed 9 kap. Both corrections were checked by reading the statute text.
 
 ## Pinned and current text
 
