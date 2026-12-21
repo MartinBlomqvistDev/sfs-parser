@@ -197,6 +197,23 @@ class TestValidity:
         assert not statute.provisions[0].is_in_force_on(date(2026, 8, 26))
         assert statute.in_force_on(date(2026, 8, 26)) == []
 
+    def test_a_repeal_without_parentheses_is_a_repeal(self) -> None:
+        """Skollagen 7 kap. 11 a § prints the repealing act without parentheses."""
+        body = "7 kap. Skolplikt\n\n11 a § Har upphävts genom lag 2025:729\n\n12 § Text.\n"
+        statute = parse_statute(build(body))
+        repealed = statute.find("7", "11 a")[0]
+        assert repealed.repealed_by == "2025:729"
+        assert not repealed.is_in_force_on(date(2026, 12, 21))
+
+    def test_a_repeal_sentence_later_in_the_text_does_not_repeal_the_paragraph(self) -> None:
+        """Only a paragraph that opens with the repeal sentence is repealed."""
+        body = (
+            "29 kap. Övrigt\n\n29 § Text i kraft.\n\nBilaga 5 Har upphävts genom lag (2017:620).\n"
+        )
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].repealed_by is None
+        assert statute.provisions[0].is_in_force_on(date(2026, 12, 21))
+
     def test_an_undetermined_entry_date_is_not_treated_as_in_force(self) -> None:
         """'den dag som regeringen bestämmer' is not in force on any date."""
         body = "30 kap. Övrigt\n\n6 a § /Träder i kraft I:den dag som regeringen bestämmer/ Text.\n"
