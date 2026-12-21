@@ -365,6 +365,8 @@ def parse_statute(text: str) -> Statute:
     Raises:
         ValueError: If the text carries no 'SFS nr:' header line.
     """
+    # Riksdagen serves CRLF line endings; the layout rules below assume LF.
+    text = text.replace("\r\n", "\n")
     lines = text.split("\n")
 
     sfs_match = patterns.SFS_NUMBER.search(text)

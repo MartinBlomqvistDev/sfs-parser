@@ -42,6 +42,13 @@ class TestHeader:
         assert statute.amended_through == "2026:1621"
         assert statute.title == "Testlag (2010:800)"
 
+    def test_crlf_and_lf_text_parse_the_same(self) -> None:
+        """Text as riksdagen serves it, with CRLF, parses like the LF form."""
+        body = "5 kap. Trygghet\n\nTillfällig omplacering\n\n12 § Text.\nMer text.\n"
+        lf = parse_statute(build(body))
+        crlf = parse_statute(build(body).replace("\n", "\r\n"))
+        assert crlf == lf
+
     def test_rejects_a_document_that_is_not_sfs(self) -> None:
         """Text without an 'SFS nr:' line fails loudly."""
         with pytest.raises(ValueError, match="SFS nr"):
