@@ -300,6 +300,28 @@ class TestParagraphDetection:
         assert [p.paragraph for p in statute.provisions] == ["13", "13 a", "14"]
 
 
+class TestParagraphPrintings:
+    """Paragraph markers printed in other ways than '16 a § Text'."""
+
+    def test_a_no_break_space_in_the_designation(self) -> None:
+        """Arbetsmiljölagen prints '3 a §' with a no-break space after the number."""
+        body = "3 kap. Test\n\n3 § Ett.\n\n3\u00a0a § Två.\n\n4 § Tre.\n"
+        statute = parse_statute(build(body))
+        assert [p.paragraph for p in statute.provisions] == ["3", "3 a", "4"]
+        assert statute.find("3", "3 a")[0].text == "3 a § Två."
+
+    def test_a_validity_marker_before_the_section_sign(self) -> None:
+        """Skollagen 10 kap. 16 a § has its marker between the number and the sign."""
+        body = (
+            "10 kap. Test\n\n16 § Ett. Lag (2025:729).\n\n"
+            "16 a /Träder i kraft I:2028-07-02/ \n§ Betyg ska\ninte sättas. Lag (2026:1243).\n"
+        )
+        first, second = parse_statute(build(body)).provisions
+        assert (first.paragraph, first.valid_from, first.amended_by) == ("16", None, "2025:729")
+        assert (second.paragraph, second.valid_from) == ("16 a", date(2028, 7, 2))
+        assert second.text == "16 a § Betyg ska\ninte sättas. Lag (2026:1243)."
+
+
 class TestValidity:
     """Validity markers, repeals, renumbering and undetermined dates."""
 

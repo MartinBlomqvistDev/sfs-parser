@@ -156,6 +156,26 @@ def headings_in_text(statute: Statute) -> list[str]:
     return found
 
 
+def paragraphs_in_text(statute: Statute) -> list[str]:
+    """Find provisions whose text holds the marker of another paragraph.
+
+    A marker the parser does not recognise leaves its paragraph inside the one
+    before it. The gap test misses this when the lost paragraph has a letter or is
+    a second wording, since the numbers on either side are still there.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        One description per marker, e.g. '10 kap. 16 § holds 16 a §'.
+    """
+    return [
+        f"{_address(provision.chapter, provision.paragraph)} holds {designation} §"
+        for provision in statute.provisions
+        for designation in patterns.PARAGRAPH_IN_TEXT.findall(provision.text)
+    ]
+
+
 def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
     """Run every invariant on one statute.
 
@@ -173,6 +193,7 @@ def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
         "Repealed in force": repealed_in_force(statute, dates),
         "Back matter": back_matter_in_provisions(statute),
         "Headings in text": headings_in_text(statute),
+        "Paragraphs in text": paragraphs_in_text(statute),
     }
 
 

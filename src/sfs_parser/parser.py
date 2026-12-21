@@ -482,6 +482,22 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
     return provisions
 
 
+def _normalise(text: str) -> str:
+    """Rewrite the ways riksdagen prints the same layout into one form.
+
+    The layout rules assume LF line endings, ordinary spaces and a section sign
+    directly after the paragraph number. No line is added or removed.
+
+    Args:
+        text: The document as served.
+
+    Returns:
+        The document in the one form the layout rules read.
+    """
+    text = text.replace("\r\n", "\n").replace("\u00a0", " ")
+    return patterns.SPLIT_PARAGRAPH.sub(r"\1 § \2\n", text)
+
+
 def parse_statute(text: str) -> Statute:
     """Parse consolidated SFS text into a Statute of citable provisions.
 
@@ -496,8 +512,7 @@ def parse_statute(text: str) -> Statute:
     Raises:
         ValueError: If the text carries no 'SFS nr:' header line.
     """
-    # Riksdagen serves CRLF line endings; the layout rules below assume LF.
-    text = text.replace("\r\n", "\n")
+    text = _normalise(text)
     lines = text.split("\n")
 
     sfs_match = patterns.SFS_NUMBER.search(text)

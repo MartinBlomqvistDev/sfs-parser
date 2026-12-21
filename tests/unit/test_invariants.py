@@ -4,6 +4,8 @@
 
 from datetime import date
 
+import pytest
+
 from sfs_parser import Provision, Statute, parse_statute
 from sfs_parser.invariants import (
     all_violations,
@@ -11,6 +13,7 @@ from sfs_parser.invariants import (
     headings_in_text,
     missing_paragraphs,
     paragraph_gaps,
+    paragraphs_in_text,
     repealed_in_force,
     version_clashes,
 )
@@ -79,6 +82,7 @@ class TestBackMatterInProvisions:
             "Repealed in force": [],
             "Back matter": [],
             "Headings in text": [],
+            "Paragraphs in text": [],
         }
 
 
@@ -113,6 +117,27 @@ class TestHeadingsInText:
         )
         statute = Statute(sfs_number="2010:800", title="Testlag", provisions=[provision])
         assert headings_in_text(statute) == ["3 kap. 3 §"]
+
+
+class TestParagraphsInText:
+    """The marker of one paragraph read into the text of another."""
+
+    @pytest.mark.parametrize("marker", ["16 a §", "16\u00a0a §", "16 a\n§", "16a §", "17 §"])
+    def test_reports_a_marker_that_opens_a_block(self, marker: str) -> None:
+        """Every printing of a marker is reported, known to the parser or not."""
+        provision = Provision(
+            chapter="10",
+            chapter_title="Grundskolan",
+            paragraph="16",
+            text=f"16 § Text. Lag (2025:729).\n\n{marker} Annan text.",
+        )
+        statute = Statute(sfs_number="2010:800", title="Testlag", provisions=[provision])
+        assert len(paragraphs_in_text(statute)) == 1
+
+    def test_a_reference_in_the_text_is_not_reported(self) -> None:
+        """A reference inside a sentence, or to several paragraphs, is not a marker."""
+        body = "10 kap. Test\n\n16 § Enligt\n17 § gäller detta.\n\n18 §§ och text.\n"
+        assert paragraphs_in_text(parse_statute(_HEADER + body)) == []
 
 
 class TestVersionClashes:

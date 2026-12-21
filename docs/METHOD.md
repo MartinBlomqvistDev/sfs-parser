@@ -10,7 +10,7 @@ So the parser is also checked with invariants: properties that must hold for eve
 
 ## The invariants
 
-All five are in `src/sfs_parser/invariants.py` and run together through `all_violations`. The date-dependent ones are tested on 2026-08-26, 2028-07-01 and 2029-01-01 for the pinned corpus. In `--current` mode they are also tested on the date of the run.
+All six are in `src/sfs_parser/invariants.py` and run together through `all_violations`. The date-dependent ones are tested on 2026-08-26, 2028-07-01 and 2029-01-01 for the pinned corpus. In `--current` mode they are also tested on the date of the run.
 
 | Invariant | What must hold | What a violation means |
 |---|---|---|
@@ -19,14 +19,15 @@ All five are in `src/sfs_parser/invariants.py` and run together through `all_vio
 | Repealed in force | No provision whose text opens with `Har upphävts` is in force on any date | A repealed paragraph is reported as law |
 | Back matter | No provision contains a line that starts the transitional provisions or an annex | The last paragraph quotes text that is not part of it |
 | Headings in text | No provision ends with a section heading of its chapter or holds a `/Rubriken` or `/Kapitlet` marker | A heading is quoted as if it were law |
+| Paragraphs in text | No provision holds a block that opens with another paragraph's marker | A lettered paragraph or a second wording is lost, which the gap check cannot see |
 
 Three rules govern how they are written.
 
 - **Looser than the parser.** Where an invariant reads the text itself, it uses a looser pattern than the parser rule it checks. The parser reads a repeal only where `Har upphävts genom lag` opens the paragraph and is followed by an SFS number. The invariant counts any paragraph opening with `Har upphävts`, so a repeal written in a form the parser does not know still shows.
-- **Over every provision.** No invariant samples. The pinned corpus has 2,146 provisions and the text of 2026-12-21 has 2,217.
+- **Over every provision.** No invariant samples. The pinned corpus has 2,153 provisions and the text of 2026-12-21 has 2,224.
 - **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus.
 
-The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all five. Headings in text also depends on the parser: it compares the last line of each provision with the headings the parser found in the same chapter, so a heading the parser never found is caught only if it sits under a marker line.
+The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all six. Headings in text also depends on the parser: it compares the last line of each provision with the headings the parser found in the same chapter, so a heading the parser never found is caught only if it sits under a marker line.
 
 ## The ground truth
 
@@ -63,7 +64,7 @@ One diagnosis on the way was wrong. The chapters missing from kommunallagen were
 
 ### In this repository
 
-The first benchmark here passed 93 of 93 checks with only the gap and clash invariants. Each defect below has an issue with its own pull request. Those that show on the corpus have an invariant that now catches them. The counts are the invariant's count with that one defect present; with all of them present, as in the parser as ported, they are 6 repealed in force, 6 back matter and 997 headings in text.
+The first benchmark here passed 93 of 93 checks with only the gap and clash invariants. Each defect below has an issue with its own pull request. Those that show on the corpus have an invariant that now catches them. The counts are the invariant's count with that one defect present; with all of them present, as in the parser as ported, they are 6 repealed in force, 6 back matter, 997 headings in text and 7 paragraphs in text.
 
 | Issue | Defect | How it shows |
 |---|---|---|
@@ -74,6 +75,7 @@ The first benchmark here passed 93 of 93 checks with only the gap and clash inva
 | [#7](https://github.com/MartinBlomqvistDev/sfs-parser/issues/7) | The citation gave a wording's end date as its last day in force, one day late | A unit test; no invariant reads citations |
 | [#8](https://github.com/MartinBlomqvistDev/sfs-parser/issues/8) | A re-issued chapter was folded into the one before it | Today's skollagen: 6 clashes on 2026-12-21 and 3 headings in text |
 | [#25](https://github.com/MartinBlomqvistDev/sfs-parser/issues/25) | The export left out that a wording has no date set, so a query on the rows returned it as in force | Socialtjänstlagen 30 kap. 6 a §. A unit test queries the exported rows of all six statutes and compares with the parser |
+| [#29](https://github.com/MartinBlomqvistDev/sfs-parser/issues/29) | Two printings of a paragraph marker were not read: a no-break space in the designation, and the validity marker before the section sign | Paragraphs in text: 7, four in skollagen and three in arbetsmiljölagen. Skollagen 10 kap. 16 § took the date of 16 a § and was reported as not in force until 2 July 2028 |
 
 Fixing #6 also corrected the date of socialtjänstlagen 34 kap. 12 §. A marker above the heading of the next section had been read as the paragraph's own, so the paragraph was dated from 2027-07-01 instead of being in force now.
 

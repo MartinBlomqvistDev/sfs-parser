@@ -28,6 +28,30 @@ PARAGRAPH = re.compile(
     re.VERBOSE,
 )
 
+# A paragraph marker printed with its validity marker before the section sign:
+# '16 a /Träder i kraft I:2028-07-02/' and then '§ Betyg ska ...' on the next line.
+# The parser moves the sign up to its number, which gives the usual form.
+SPLIT_PARAGRAPH = re.compile(
+    r"""
+    ^(\d+(?:[ ][a-z])?)     # designation: '12', or '16 a'
+    [ ](/[^/\n]+/)          # the validity marker
+    [ ]*\n§[ ]              # the section sign opens the next line
+    """,
+    re.VERBOSE | re.MULTILINE,
+)
+
+# A paragraph marker that opens a block inside a provision's text, however it is
+# spaced or broken over lines. Looser than PARAGRAPH on purpose: the invariant that
+# uses it must catch printings the parser does not know.
+PARAGRAPH_IN_TEXT = re.compile(
+    r"""
+    \n\s*\n                 # a blank line opens a new block
+    (\d+\s*[a-z]?)\s*       # a number, with or without a letter
+    §(?!§)                  # one section sign; '§§' is a reference to several
+    """,
+    re.VERBOSE,
+)
+
 # A validity marker such as '/Upphör att gälla U:2028-07-01/'. A 'Rubriken' marker
 # dates the section heading, not the provision. Requiring a date also rejects the
 # fractions '/100/' and '/1 050/' that occur in the text of fee provisions.

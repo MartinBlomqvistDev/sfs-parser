@@ -10,7 +10,7 @@ Riksdagen serves each statute as plain text, structured only by line breaks. Thr
 
 - **Paragraph numbers repeat.** Skollagen (2010:800) has a 12 § in 29 of its chapters. Only the chapter tells them apart.
 - **Chapter headings cannot be found by pattern.** In skollagen, 95 lines start with a number followed by `kap.`, and 29 of them are chapter headings. The rest are references to other chapters that happen to wrap onto the start of a line.
-- **A paragraph can have several wordings at once.** 152 paragraphs in skollagen have more than one wording in the text, each with its own dates. 5 kap. 12 § has two, and they differ by one word: a pupil the rektor moves temporarily may be taught in a *särskild* undervisningsgrupp until 30 June 2028, and in a *mindre* undervisningsgrupp from 1 July 2028.
+- **A paragraph can have several wordings at once.** 155 paragraphs in skollagen have more than one wording in the text, each with its own dates. 5 kap. 12 § has two, and they differ by one word: a pupil the rektor moves temporarily may be taught in a *särskild* undervisningsgrupp until 30 June 2028, and in a *mindre* undervisningsgrupp from 1 July 2028.
 
 A parser that gets any of these wrong cites the wrong paragraph or the wrong wording. Nothing in its output shows the error.
 
@@ -20,19 +20,19 @@ Six statutes, pinned as riksdagen served them in August 2026 and verified by che
 
 | Statute | Consolidated through | Provisions | Paragraphs with several wordings | Invariant violations |
 |---|---|---:|---:|---:|
-| skollagen (2010:800) | SFS 2026:1621 | 1,199 | 152 | 0 |
+| skollagen (2010:800) | SFS 2026:1621 | 1,203 | 155 | 0 |
 | diskrimineringslagen (2008:567) | SFS 2025:736 | 88 | 1 | 0 |
 | förvaltningslagen (2017:900) | SFS 2025:582 | 49 | 0 | 0 |
 | kommunallagen (2017:725) | SFS 2026:836 | 334 | 0 | 0 |
 | socialtjänstlagen (2025:400) | SFS 2026:1652 | 359 | 23 | 0 |
-| arbetsmiljölagen (1977:1160) | SFS 2026:1001 | 117 | 2 | 0 |
-| **Total** | | **2,146** | | **0** |
+| arbetsmiljölagen (1977:1160) | SFS 2026:1001 | 120 | 2 | 0 |
+| **Total** | | **2,153** | | **0** |
 
 A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
 
-Skollagen is also checked against a ground truth. All 98 checks pass: 59 against the ground truth and 39 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
+Skollagen is also checked against a ground truth. All 99 checks pass: 59 against the ground truth and 40 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
 
-On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,217 provisions.
+On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,224 provisions.
 
 All figures, the baseline and the definitions are in [benchmark/RESULTS.md](benchmark/RESULTS.md).
 
@@ -45,10 +45,11 @@ Eight paragraphs of one statute say little about the other five. Every provision
 - No provision whose own text says it has been repealed is reported as in force.
 - No provision contains transitional provisions or an annex.
 - No provision contains a section heading.
+- No provision contains the marker of another paragraph.
 
-Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last three were each shown to fail: with the fix reverted, each one reports its defect on the pinned corpus.
+Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last four were each shown to fail: with the fix reverted, each one reports its defect on the pinned corpus.
 
-The score reached 100 % four times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported two repealed paragraphs as law in force, read each statute's transitional provisions into its last paragraph and ended 997 of the 2,146 provisions with the heading of the next section. [docs/METHOD.md](docs/METHOD.md) lists every defect found so far and how each one showed.
+The score reached 100 % five times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported two repealed paragraphs as law in force, read each statute's transitional provisions into its last paragraph and ended 997 of the 2,146 provisions with the heading of the next section. The fifth passed 98 of 98 while seven wordings lay hidden inside the paragraph before them. [docs/METHOD.md](docs/METHOD.md) lists every defect found so far and how each one showed.
 
 ## Quick start
 
