@@ -4,10 +4,8 @@
 
 import asyncio
 
-import httpx
-
 from benchmark.corpus_entry import CorpusEntry
-from sfs_parser.fetch import fetch_statute
+from sfs_parser.fetch import fetch_statute, http_client
 from sfs_parser.settings import Settings
 
 
@@ -21,6 +19,6 @@ async def fetch_current(corpus: list[CorpusEntry], settings: Settings) -> list[s
     Returns:
         One text per statute, in corpus order.
     """
-    async with httpx.AsyncClient(timeout=settings.timeout_seconds) as client:
+    async with http_client(settings) as client:
         requests = [fetch_statute(entry.sfs_number, settings, client) for entry in corpus]
         return list(await asyncio.gather(*requests))
