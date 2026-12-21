@@ -2,6 +2,8 @@
 # provisions because a repealed chapter keeps its heading and has no paragraphs,
 # so a chapter list derived from the provisions would silently drop it.
 
+from datetime import date
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -13,3 +15,9 @@ class Chapter(BaseModel):
     designation: str = Field(description="Chapter designation as printed, e.g. '5' or '6 a'")
     title: str = Field(description="Heading text without the number")
     line: int = Field(ge=0, description="Zero-based line index of the heading")
+    valid_from: date | None = Field(
+        default=None, description="Date the chapter enters force, from a marker above it"
+    )
+    valid_until: date | None = Field(
+        default=None, description="First day the chapter no longer applies, from a marker above it"
+    )

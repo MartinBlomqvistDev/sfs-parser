@@ -91,6 +91,12 @@ def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
     chapter already accepted, and its title must not read as a cross-reference
     fragment. A heading whose title wraps onto a second line is joined first.
 
+    One exception to the order: a chapter can be re-issued. In skollagen as
+    amended through SFS 2026:1636, the old 26 a kap. stops applying on
+    2027-07-01 and a new 26 a kap. with other content enters force that day.
+    A designation equal to the last one is accepted when a marker says the new
+    chapter enters force.
+
     Args:
         lines: All lines of the document.
 
@@ -99,20 +105,8 @@ def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
     """
     starts: list[ChapterStart] = []
     highest_so_far = (0, "")
-    pending_from: date | None = None
-    pending_until: date | None = None
 
     for index, line in enumerate(lines):
-        chapter_validity = patterns.CHAPTER_VALIDITY.match(line.strip())
-        if chapter_validity is not None:
-            phrase, letter, iso = chapter_validity.groups()
-            parsed = date.fromisoformat(iso)
-            if letter == "I" or phrase == "träder i kraft":
-                pending_from = parsed
-            else:
-                pending_until = parsed
-            continue
-
         match = patterns.CHAPTER.match(line)
         if match is None:
             continue
@@ -121,7 +115,9 @@ def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
 
         designation = match.group(1)
         key = chapter_sort_key(designation)
-        if key <= highest_so_far:
+        valid_from, valid_until = _chapter_validity(lines, index)
+        is_reissue = key == highest_so_far and valid_from is not None
+        if key <= highest_so_far and not is_reissue:
             continue
 
         # Join a wrapped heading before testing it: its first line often ends in
@@ -135,12 +131,54 @@ def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
         if _is_cross_reference_title(title):
             continue
 
-        starts.append(ChapterStart(index, designation, title, pending_from, pending_until))
+        starts.append(ChapterStart(index, designation, title, valid_from, valid_until))
         highest_so_far = key
-        pending_from = None
-        pending_until = None
 
     return starts
+
+
+def _enters_force(phrase: str, letter: str | None) -> bool:
+    """Return True if a validity marker says something enters force.
+
+    Args:
+        phrase: The marker's wording, e.g. 'Träder i kraft' or 'upphör att gälla'.
+        letter: 'I' or 'U' when the marker prints one, otherwise empty or None.
+
+    Returns:
+        True for an entry into force, False for a wording that stops applying.
+    """
+    return letter == "I" or phrase.lower() == "träder i kraft"
+
+
+def _chapter_validity(lines: list[str], index: int) -> tuple[date | None, date | None]:
+    """Read the validity markers directly above a chapter heading.
+
+    A chapter is dated by '/Kapitlet ...' lines, and in some statutes by a
+    '/Rubriken ...' line that dates its heading. Both stand on the lines directly
+    above the heading, with no blank line between.
+
+    Args:
+        lines: All lines of the document.
+        index: Line index of the chapter heading.
+
+    Returns:
+        A (valid_from, valid_until) pair, either of which may be None.
+    """
+    valid_from: date | None = None
+    valid_until: date | None = None
+    cursor = index - 1
+    while cursor >= 0:
+        line = lines[cursor].strip()
+        marker = patterns.CHAPTER_VALIDITY.match(line) or patterns.HEADING_VALIDITY.match(line)
+        if marker is None:
+            break
+        phrase, letter, iso = marker.groups()
+        if _enters_force(phrase, letter):
+            valid_from = date.fromisoformat(iso)
+        else:
+            valid_until = date.fromisoformat(iso)
+        cursor -= 1
+    return valid_from, valid_until
 
 
 def find_body_end(lines: list[str]) -> int:
@@ -205,7 +243,7 @@ def _parse_validity(block: str) -> tuple[date | None, date | None]:
         if rubrik:
             continue
         parsed = date.fromisoformat(iso)
-        if letter == "I" or phrase.lower() == "träder i kraft":
+        if _enters_force(phrase, letter):
             valid_from = parsed
         else:
             valid_until = parsed
@@ -481,7 +519,13 @@ def parse_statute(text: str) -> Statute:
         chapter_starts = [ChapterStart(0, "", "", None, None)]
 
     chapters = [
-        Chapter(designation=start.designation, title=start.title, line=start.line)
+        Chapter(
+            designation=start.designation,
+            title=start.title,
+            line=start.line,
+            valid_from=start.valid_from,
+            valid_until=start.valid_until,
+        )
         for start in chapter_starts
     ]
     provisions: list[Provision] = []
