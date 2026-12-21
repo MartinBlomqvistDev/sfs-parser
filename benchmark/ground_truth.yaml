@@ -1,0 +1,122 @@
+# Ground truth for the benchmark: skollagen (2010:800) as amended through SFS
+# 2026:1621, the consolidation pinned in corpus/sfs-2010-800.text.gz.
+#
+# The eight provisions below were established by reading the consolidated text by
+# hand, while answering legal questions about the statute, before the parser was
+# written. The chapter list was completed afterwards: the hand reading counted 29
+# chapters, and the parser's invariants found the three lettered chapters and the
+# repealed 9 kap. Both are checked against the statute text, not against the
+# parser's output.
+#
+# Fields:
+#   chapter, paragraph : the citable address
+#   heading            : the section heading the paragraph sits under
+#   wordings           : how many simultaneous wordings exist in this consolidation
+#   amended_by         : SFS number of the act producing each wording, in order
+#   valid_until        : changeover date on the earlier wording, if any
+#   valid_from         : effective date of the later wording, if any
+#   must_contain       : a phrase that must appear in each wording's flat text
+
+statute:
+  sfs_number: "2010:800"
+  title_startswith: "Skollag"
+  amended_through: "2026:1621"
+  chapter_count: 32
+  # Chapters 1 to 29, plus 6 a, 17 a and 26 a kap., inserted later by amendment.
+  # 9 kap. was repealed by lag (2025:729) and keeps a heading with no paragraphs.
+  expected_chapters:
+    ["1", "2", "3", "4", "5", "6", "6 a", "7", "8", "9", "10", "11", "12",
+     "13", "14", "15", "16", "17", "17 a", "18", "19", "20", "21", "22",
+     "23", "24", "25", "26", "26 a", "27", "28", "29"]
+  repealed_chapters: ["9"]
+
+provisions:
+  - id: utvisning
+    chapter: "5"
+    paragraph: "7"
+    heading: "Utvisning ur undervisningslokalen"
+    wordings: 1
+    amended_by: ["2026:1198"]
+    must_contain: ["visa ut en elev från undervisningslokalen"]
+
+  - id: kvarsittning
+    chapter: "5"
+    paragraph: "8"
+    heading: "Kvarsittning"
+    wordings: 1
+    amended_by: ["2022:1315"]
+    must_contain: ["stanna kvar i skolan under uppsikt"]
+
+  - id: omplacering_inom_skolenheten
+    chapter: "5"
+    paragraph: "12"
+    heading: "Tillfällig omplacering"
+    wordings: 2
+    amended_by: ["2026:1198", "2026:1242"]
+    valid_until: "2028-07-01"
+    valid_from: "2028-07-01"
+    # The two wordings differ by one word.
+    must_contain: ["en särskild undervisningsgrupp", "en mindre undervisningsgrupp"]
+
+  - id: placering_utanfor_skolenheten
+    chapter: "5"
+    paragraph: "13"
+    heading: "Tillfällig placering utanför den egna skolenheten"
+    wordings: 2
+    amended_by: ["2026:1198", "2026:1242"]
+    valid_until: "2028-07-01"
+    valid_from: "2028-07-01"
+    must_contain:
+      - "undervisning vid en annan skolenhet"
+      - "undervisning vid en annan skolenhet"
+
+  - id: dokumentationsplikt
+    chapter: "5"
+    paragraph: "24"
+    heading: "Dokumentation"
+    wordings: 1
+    amended_by: ["2026:1198"]
+    # 7 § and 8 § are absent from this list.
+    must_contain: ["12, 13, 13 c, 14, 15, 16, 17, 18, 19, 20, 21, 22 eller 23 §"]
+
+  - id: syftesparagrafen
+    chapter: "1"
+    paragraph: "4"
+    heading: "Syftet med utbildningen inom skolväsendet"
+    wordings: 2
+    amended_by: [null, "2026:1242"]
+    valid_until: "2028-07-01"
+    valid_from: "2028-07-01"
+    must_contain:
+      - "ges stöd och stimulans så att de utvecklas så långt som möjligt"
+      - "Utbildningen inom skolväsendet syftar till att förmedla"
+
+  - id: overklagbara_rektorsbeslut
+    chapter: "28"
+    paragraph: "9"
+    heading: "Beslut av en rektor"
+    wordings: 1
+    amended_by: ["2026:1198"]
+    must_contain: ["nekat tillträde till skolenheten enligt 5 kap. 13 c §"]
+
+  - id: overklagandeforbud
+    chapter: "28"
+    paragraph: "18"
+    heading: "Överklagandeförbud"
+    wordings: 1
+    amended_by: ["2017:759"]
+    must_contain: ["Andra beslut enligt denna lag än som anges i detta"]
+
+# Addresses that do not exist and must not be found. Inventing a paragraph is
+# worse than missing one, because a fabricated paragraph number is the harm this
+# parser exists to prevent.
+absent:
+  - chapter: "5"
+    paragraph: "99"
+  - chapter: "9"
+    paragraph: "1"
+  - chapter: "30"
+    paragraph: "1"
+  # Asking for '6 b' must not return the paragraphs of '6' or '6 a'.
+  - chapter: "6 b"
+    paragraph: "1"
