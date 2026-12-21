@@ -30,7 +30,7 @@ Six statutes, pinned as riksdagen served them in August 2026 and verified by che
 
 A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
 
-Skollagen is also checked against a ground truth. All 102 checks pass: 59 against the ground truth and 43 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
+Skollagen is also checked against a ground truth. All 103 checks pass: 59 against the ground truth and 44 invariant checks. The ground truth was read from the statute text. It covers eight paragraphs with eleven wordings. Four of the eight are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. Its chapter list was completed later, when the invariants found chapters the first reading had missed.
 
 On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,224 provisions.
 
@@ -40,6 +40,7 @@ All figures, the baseline and the definitions are in [benchmark/RESULTS.md](benc
 
 Eight paragraphs of one statute say little about the other five. Every provision of all six statutes is therefore also checked with invariants, which are properties that must hold whatever the statute says. They need no ground truth, so they also run on the text riksdagen serves today.
 
+- No chapter number is missing.
 - No paragraph number is missing inside a chapter. A missing number means a paragraph marker the parser did not see.
 - No paragraph has two wordings in force on the same date.
 - No provision whose own text says it has been repealed or renumbered is reported as in force.
@@ -66,7 +67,7 @@ uv run sfs-parser lookup 2010:800 "5 kap. 12 §" --date 2028-07-01
 
 The lookup downloads skollagen on first use. It prints the wording in force on that date, verbatim, with the act that gave it that wording and the dates it applies. Change the date to 2028-06-30 to see the other wording.
 
-The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of a date. Such a query must leave out three kinds of row that are not in force on any date: repealed paragraphs (`repealed_by` is set), addresses whose paragraph has moved (`renumbered_by` is set) and wordings whose first day the government has yet to decide (`valid_from_undetermined` is true).
+The other commands are `fetch` (download the current text again), `parse` (structure and every invariant, on every date a wording changes) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of a date. Such a query must leave out three kinds of row that are not in force on any date: repealed paragraphs (`repealed_by` is set), addresses whose paragraph has moved (`renumbered_by` is set) and wordings whose first day the government has yet to decide (`valid_from_undetermined` is true).
 
 To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--current` to run the invariants on the text riksdagen serves today.
 
@@ -76,7 +77,8 @@ To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--curr
 - **Repeal dates are unknown.** The text names the act that repealed or renumbered a paragraph but not the date it took effect, so the old address is treated as not in force on any date.
 - **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
 - **One heading per wording.** When a section heading changes on a date, a provision carries the heading nearest above it in the text, which may not be the one in force on the date asked.
-- **A small sample.** Six consolidated acts in the same house format. Förordningar and older statutes are untested, and only eight paragraphs of skollagen are checked against a ground truth.
+- **A small sample.** Six consolidated acts are in the benchmark, and only eight paragraphs of skollagen are checked against a ground truth.
+- **Some layouts are not read.** Twelve other acts, as served on 2026-12-21, were parsed without being added to the benchmark. Six pass every invariant: rättegångsbalken, föräldrabalken, miljöbalken, anställningsskyddslagen, säkerhetsskyddslagen and skolförordningen. Upphovsrättslagen, inkomstskattelagen and socialförsäkringsbalken lack 22 paragraph numbers between them, most of them because no blank line stands above the paragraph. Regeringsformen is printed twice, before and after a reprint that takes effect on 2027-04-01, and the second printing is not read. Brottsbalken and offentlighets- och sekretesslagen each have one violation, from a marker and an act in an unusual form. `sfs-parser parse` lists the violations of any act and exits with 1 when there are any.
 - **Invariants only find inconsistencies.** A wrong text that is consistent with itself passes all of them.
 - **Not the authentic text.** The consolidation is Regeringskansliet's. The statute as published in Svensk författningssamling is what applies.
 

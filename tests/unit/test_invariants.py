@@ -12,6 +12,7 @@ from sfs_parser.invariants import (
     back_matter_in_provisions,
     headings_in_text,
     markers_in_text,
+    missing_chapters,
     missing_headings,
     missing_paragraphs,
     paragraph_gaps,
@@ -85,6 +86,7 @@ class TestBackMatterInProvisions:
         """The combined run reports each invariant under its own name."""
         statute = parse_statute(_HEADER + "1 kap. Test\n\n1 § Text.\n")
         assert all_violations(statute, [date(2026, 8, 26)]) == {
+            "Missing chapters": [],
             "Gaps": [],
             "Clashes": [],
             "Repealed in force": [],
@@ -179,6 +181,19 @@ class TestParagraphsInText:
         """A reference inside a sentence, or to several paragraphs, is not a marker."""
         body = "10 kap. Test\n\n16 § Enligt\n17 § gäller detta.\n\n18 §§ och text.\n"
         assert paragraphs_in_text(parse_statute(_HEADER + body)) == []
+
+
+class TestMissingChapters:
+    """Chapter headings the parser did not see."""
+
+    def test_reports_a_chapter_whose_heading_was_not_read(self) -> None:
+        """Without its heading, the paragraphs of 2 kap. end up in 1 kap."""
+        body = "1 kap. Test\n\n1 § Text.\n\nKap. 2 Test\n\n1 § Text.\n\n3 kap. Test\n\n1 § Text.\n"
+        assert missing_chapters(parse_statute(_HEADER + body)) == ["2 kap."]
+
+    def test_a_statute_without_chapters_misses_none(self) -> None:
+        """Förvaltningslagen has no chapters."""
+        assert missing_chapters(parse_statute(_HEADER + "1 § Text.\n")) == []
 
 
 class TestMarkersInText:

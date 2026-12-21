@@ -16,11 +16,12 @@ Recorded 2026-12-21.
 | Checks | Passed | Total |
 |---|---:|---:|
 | Ground truth | 59 | 59 |
-| Invariants | 43 | 43 |
-| **All** | **102** | **102** |
+| Invariants | 44 | 44 |
+| **All** | **103** | **103** |
 
-The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_truth.yaml): the header fields, the chapter list, eight paragraphs read from the statute text (wordings, heading, amending act, validity dates and a phrase from each wording) and four addresses that must not exist. The 43 invariant checks need no ground truth:
+The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_truth.yaml): the header fields, the chapter list, eight paragraphs read from the statute text (wordings, heading, amending act, validity dates and a phrase from each wording) and four addresses that must not exist. The 44 invariant checks need no ground truth:
 
+- no missing chapter number (1)
 - no missing paragraph number in any of the 31 chapters that have paragraphs (31 checks)
 - no address with two wordings in force on any of three dates (3)
 - no repealed or renumbered provision in force on any of the same dates (3)
@@ -33,20 +34,21 @@ The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_t
 
 ### Invariants over every provision
 
-| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Missing headings | Paragraphs in text | Markers in text | Unread acts |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| skollagen (2010:800) | 2026:1621 | 32 | 1203 | 155 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| kommunallagen (2017:725) | 2026:836 | 13 | 334 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 359 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 120 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | | **2153** | | | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
+| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Missing chapters | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Missing headings | Paragraphs in text | Markers in text | Unread acts |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| skollagen (2010:800) | 2026:1621 | 32 | 1203 | 155 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| kommunallagen (2017:725) | 2026:836 | 13 | 334 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 359 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 120 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | | **2153** | | | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
 
 Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
 
 - **Provisions** counts one row per wording, so a paragraph with two dated wordings counts twice.
 - **Multi-wording** counts addresses with more than one wording.
+- **Missing chapters** counts chapter numbers between 1 and the last that the parser found no heading for.
 - **Gaps** counts chapters with a missing paragraph number, the sign of a paragraph marker the parser did not see.
 - **Clashes** counts addresses with two wordings in force on the same date.
 - **Repealed in force** counts provisions in force whose own text opens by saying that they have been repealed or renumbered.
@@ -61,15 +63,15 @@ Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
 
 Fetched 2026-12-21.
 
-| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Missing headings | Paragraphs in text | Markers in text | Unread acts |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| skollagen (2010:800) | 2026:1636 | 35 | 1274 | 175 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| kommunallagen (2017:725) | 2026:1991 | 13 | 336 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 358 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 119 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | | | **2224** | | | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
+| Statute | t.o.m. SFS | Chapters | Provisions | Multi-wording | Repealed | Missing chapters | Gaps | Clashes | Repealed in force | Back matter | Headings in text | Missing headings | Paragraphs in text | Markers in text | Unread acts |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| skollagen (2010:800) | 2026:1636 | 35 | 1274 | 175 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| diskrimineringslagen (2008:567) | 2025:736 | 6 | 88 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| kommunallagen (2017:725) | 2026:1991 | 13 | 336 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| socialtjänstlagen (2025:400) | 2026:1652 | 36 | 358 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 119 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Total** | | | **2224** | | | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
 
 Dates tested for clashes and repeals: 2026-12-21, 2026-08-26, 2028-07-01, 2029-01-01.
 

@@ -15,6 +15,8 @@ class ChapterStart(NamedTuple):
         title: Heading text without the number.
         valid_from: Date the whole chapter enters force, if a chapter marker says so.
         valid_until: Date the whole chapter stops applying, if a chapter marker says so.
+        entry_undetermined: True when the chapter enters force on a date not yet set.
+        expiry_undetermined: True when the chapter stops applying on a date not yet set.
     """
 
     line: int
@@ -22,3 +24,5 @@ class ChapterStart(NamedTuple):
     title: str
     valid_from: date | None
     valid_until: date | None
+    entry_undetermined: bool = False
+    expiry_undetermined: bool = False

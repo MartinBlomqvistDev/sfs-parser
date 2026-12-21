@@ -4,6 +4,7 @@
 # structural signals separate them: a real marker opens a new block, and chapter
 # numbers increase through the document.
 
+import re
 from datetime import date
 
 from sfs_parser import patterns
@@ -14,6 +15,9 @@ from sfs_parser.statute import Statute
 
 # A chapter title that ends this way is a cross-reference fragment, not a heading.
 _CROSS_REFERENCE_ENDINGS = (",", " eller", " och", " samt")
+
+# The most lines a chapter title runs over.
+_LONGEST_CHAPTER_TITLE = 3
 
 
 def chapter_sort_key(designation: str) -> tuple[int, str]:
@@ -79,7 +83,11 @@ def _is_heading_marker(line: str) -> bool:
     Returns:
         True for '/Kapitlet ...' and '/Rubriken ...' marker lines.
     """
-    return bool(patterns.CHAPTER_VALIDITY.match(line) or patterns.HEADING_VALIDITY.match(line))
+    return bool(
+        patterns.CHAPTER_VALIDITY.match(line)
+        or patterns.HEADING_VALIDITY.match(line)
+        or patterns.UNDETERMINED_HEADING.match(line)
+    )
 
 
 def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
@@ -113,26 +121,45 @@ def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
 
         designation = match.group(1)
         key = chapter_sort_key(designation)
-        valid_from, valid_until = _chapter_validity(lines, index)
-        is_reissue = key == highest_so_far and valid_from is not None
+        start = _dated_chapter(lines, index, designation, _chapter_title(lines, index, match))
+        enters_force = start.valid_from is not None or start.entry_undetermined
+        is_reissue = key == highest_so_far and enters_force
         if key <= highest_so_far and not is_reissue:
             continue
 
-        # Join a wrapped heading before testing it: its first line often ends in
-        # 'och' or a comma, which is also how a cross-reference fragment ends.
-        title = match.group(2).strip()
-        follows = lines[index + 1].strip() if index + 1 < len(lines) else ""
-        after = lines[index + 2].strip() if index + 2 < len(lines) else ""
-        if follows and not after and patterns.PARAGRAPH.match(follows) is None:
-            title = f"{title} {follows}"
-
-        if _is_cross_reference_title(title):
+        if _is_cross_reference_title(start.title):
             continue
 
-        starts.append(ChapterStart(index, designation, title, valid_from, valid_until))
+        starts.append(start)
         highest_so_far = key
 
     return starts
+
+
+def _chapter_title(lines: list[str], index: int, match: re.Match[str]) -> str:
+    """Return a chapter heading's title, joined when it wraps.
+
+    The title is joined before it is tested, because its first line often ends in
+    'och' or a comma, which is also how a cross-reference fragment ends. The longest
+    title, offentlighets- och sekretesslagen 36 kap., runs over three lines.
+
+    Args:
+        lines: All lines of the document.
+        index: Line index of the chapter heading.
+        match: The heading's match, whose second group is the title's first line.
+
+    Returns:
+        The title. A block of more than three lines is not a heading, and gives
+        only its first line.
+    """
+    title = [match.group(2).strip()]
+    for line in lines[index + 1 :]:
+        if not line.strip() or patterns.PARAGRAPH.match(line):
+            break
+        title.append(line.strip())
+        if len(title) > _LONGEST_CHAPTER_TITLE:
+            return title[0]
+    return " ".join(title)
 
 
 def _enters_force(phrase: str, letter: str | None) -> bool:
@@ -148,8 +175,8 @@ def _enters_force(phrase: str, letter: str | None) -> bool:
     return letter == "I" or phrase.lower() == "träder i kraft"
 
 
-def _chapter_validity(lines: list[str], index: int) -> tuple[date | None, date | None]:
-    """Read the validity markers directly above a chapter heading.
+def _dated_chapter(lines: list[str], index: int, designation: str, title: str) -> ChapterStart:
+    """Build a chapter start from its heading and the validity markers directly above it.
 
     A chapter is dated by '/Kapitlet ...' lines, and in some statutes by a
     '/Rubriken ...' line that dates its heading. Both stand on the lines directly
@@ -158,25 +185,34 @@ def _chapter_validity(lines: list[str], index: int) -> tuple[date | None, date |
     Args:
         lines: All lines of the document.
         index: Line index of the chapter heading.
+        designation: The chapter's designation.
+        title: The chapter's title.
 
     Returns:
-        A (valid_from, valid_until) pair, either of which may be None.
+        The chapter start, with every date and undetermined change its markers name.
     """
-    valid_from: date | None = None
-    valid_until: date | None = None
+    start = ChapterStart(index, designation, title, None, None)
     cursor = index - 1
     while cursor >= 0:
         line = lines[cursor].strip()
         marker = patterns.CHAPTER_VALIDITY.match(line) or patterns.HEADING_VALIDITY.match(line)
-        if marker is None:
-            break
-        phrase, letter, iso = marker.groups()
-        if _enters_force(phrase, letter):
-            valid_from = date.fromisoformat(iso)
+        undetermined = patterns.UNDETERMINED_HEADING.match(line)
+        if marker:
+            phrase, letter, iso = marker.groups()
+            day = date.fromisoformat(iso)
+            enters = _enters_force(phrase, letter)
+            start = start._replace(valid_from=day) if enters else start._replace(valid_until=day)
+        elif undetermined:
+            enters = _enters_force(*undetermined.groups())
+            start = (
+                start._replace(entry_undetermined=True)
+                if enters
+                else start._replace(expiry_undetermined=True)
+            )
         else:
-            valid_until = date.fromisoformat(iso)
+            break
         cursor -= 1
-    return valid_from, valid_until
+    return start
 
 
 def find_body_end(lines: list[str]) -> int:
@@ -498,6 +534,8 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
         # A chapter-level interval applies to any paragraph that does not set its own.
         valid_from = valid_from or start.valid_from
         valid_until = valid_until or start.valid_until
+        entry_undetermined = entry_undetermined or start.entry_undetermined
+        expiry_undetermined = expiry_undetermined or start.expiry_undetermined
 
         # A heading covers every paragraph below it until the next one, so a
         # paragraph with none directly above it inherits the one before it.
@@ -606,6 +644,8 @@ def parse_statute(text: str) -> Statute:
             line=start.line,
             valid_from=start.valid_from,
             valid_until=start.valid_until,
+            entry_undetermined=start.entry_undetermined,
+            expiry_undetermined=start.expiry_undetermined,
         )
         for start in chapter_starts
     ]
