@@ -131,6 +131,28 @@ def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
     return starts
 
 
+def find_body_end(lines: list[str]) -> int:
+    """Find where the numbered body of the statute ends.
+
+    The body ends at the first block that opens with the 'Övergångsbestämmelser'
+    heading or an annex heading. Without this, the last paragraph of the statute
+    absorbs every transitional provision and annex, and takes its amending act
+    from whichever of them comes last.
+
+    Args:
+        lines: All lines of the document.
+
+    Returns:
+        Line index one past the body: the back-matter heading, or the number of
+        lines when the statute has no back matter.
+    """
+    for index, line in enumerate(lines):
+        is_heading = patterns.TRANSITIONAL_HEADING.match(line) or patterns.ANNEX_HEADING.match(line)
+        if is_heading and _blank_before(lines, index):
+            return index
+    return len(lines)
+
+
 def find_paragraph_starts(lines: list[str], begin: int, end: int) -> list[tuple[int, str]]:
     """Locate real paragraph markers inside one chapter's line range.
 
@@ -381,7 +403,8 @@ def parse_statute(text: str) -> Statute:
 
     title = next((line.strip() for line in lines if line.strip()), sfs_number)
 
-    chapter_starts = find_chapter_starts(lines)
+    body_end = find_body_end(lines)
+    chapter_starts = find_chapter_starts(lines[:body_end])
     if not chapter_starts:
         # Many statutes have no chapters: förvaltningslagen (2017:900) has 49
         # paragraphs and no 'kap.' anywhere. The whole body becomes one implicit
@@ -395,7 +418,7 @@ def parse_statute(text: str) -> Statute:
     provisions: list[Provision] = []
     for position, start in enumerate(chapter_starts):
         is_last = position + 1 == len(chapter_starts)
-        end = len(lines) if is_last else chapter_starts[position + 1].line
+        end = body_end if is_last else chapter_starts[position + 1].line
         provisions.extend(_parse_chapter(lines, start, end))
 
     return Statute(
