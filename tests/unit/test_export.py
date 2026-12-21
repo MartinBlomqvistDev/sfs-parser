@@ -22,7 +22,7 @@ def in_force(row: Row, when: str) -> bool:
     Returns:
         True when the wording applies on the date.
     """
-    if row["repealed_by"] or row["renumbered_by"] or row["date_undetermined"]:
+    if row["repealed_by"] or row["renumbered_by"] or row["valid_from_undetermined"]:
         return False
     starts, ends = row["valid_from"], row["valid_to"]
     return (not starts or str(starts) <= when) and (not ends or when < str(ends))
@@ -38,13 +38,13 @@ def test_exported_rows_give_the_same_wordings_in_force(entry: CorpusEntry) -> No
         assert [in_force(row, when.isoformat()) for row in rows] == expected
 
 
-def test_a_wording_without_a_date_is_marked() -> None:
-    """Socialtjänstlagen 30 kap. 6 a § has one wording whose date is not set."""
+def test_wordings_that_wait_for_a_date_are_marked() -> None:
+    """Socialtjänstlagen 30 kap. 6 a § changes on a day the government has yet to set."""
     entry = next(entry for entry in load_manifest() if entry.sfs_number == "2025:400")
     rows = export_rows(parse_statute(read_pinned(entry)))
     flags = [
-        row["date_undetermined"]
+        (row["valid_from_undetermined"], row["valid_to_undetermined"])
         for row in rows
         if (row["chapter"], row["paragraph"]) == ("30", "6 a")
     ]
-    assert sorted(map(bool, flags)) == [False, True]
+    assert flags == [(False, True), (True, False)]

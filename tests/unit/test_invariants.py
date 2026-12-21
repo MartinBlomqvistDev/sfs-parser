@@ -11,11 +11,13 @@ from sfs_parser.invariants import (
     all_violations,
     back_matter_in_provisions,
     headings_in_text,
+    markers_in_text,
     missing_headings,
     missing_paragraphs,
     paragraph_gaps,
     paragraphs_in_text,
     repealed_in_force,
+    unread_acts,
     version_clashes,
 )
 
@@ -90,6 +92,8 @@ class TestBackMatterInProvisions:
             "Headings in text": [],
             "Missing headings": [],
             "Paragraphs in text": [],
+            "Markers in text": [],
+            "Unread acts": [],
         }
 
 
@@ -175,6 +179,41 @@ class TestParagraphsInText:
         """A reference inside a sentence, or to several paragraphs, is not a marker."""
         body = "10 kap. Test\n\n16 § Enligt\n17 § gäller detta.\n\n18 §§ och text.\n"
         assert paragraphs_in_text(parse_statute(_HEADER + body)) == []
+
+
+class TestMarkersInText:
+    """Validity markers the parser did not read."""
+
+    def test_reports_a_marker_that_dates_one_item_of_a_list(self) -> None:
+        """The marker dates the item, which a provision has no field for."""
+        body = (
+            "2 kap. Test\n\n1 § Begrepp:\n\n/Upphör att gälla U:2027-01-01/\nsmåhusenhet i 15 §.\n"
+        )
+        statute = parse_statute(_HEADER + body)
+        assert statute.provisions[0].valid_until is None
+        assert markers_in_text(statute) == ["2 kap. 1 §"]
+
+    def test_a_fraction_or_an_alternative_is_not_a_marker(self) -> None:
+        """'/100/', 'och/eller' and school years occur in ordinary text."""
+        body = (
+            "2 kap. Test\n\n1 § Avgiften är 5 /100/ och/eller 6 /1 050/ kronor.\n"
+            "Lagen träder i kraft läsåret 2018/19 och ska gälla till läsåret 2027/28.\n"
+        )
+        assert markers_in_text(parse_statute(_HEADER + body)) == []
+
+
+class TestUnreadActs:
+    """Amending acts printed last in a provision."""
+
+    def test_reports_an_act_in_an_unknown_printing(self) -> None:
+        """'Lag [2020:1]' is not a form the parser reads."""
+        statute = parse_statute(_HEADER + "2 kap. Test\n\n1 § Text. Lag [2020:1].\n")
+        assert unread_acts(statute) == ["2 kap. 1 § names 2020:1"]
+
+    def test_an_act_the_parser_reads_is_not_reported(self) -> None:
+        """The usual form gives the provision its amending act."""
+        statute = parse_statute(_HEADER + "2 kap. Test\n\n1 § Text. Lag (2020:1).\n")
+        assert unread_acts(statute) == []
 
 
 class TestVersionClashes:

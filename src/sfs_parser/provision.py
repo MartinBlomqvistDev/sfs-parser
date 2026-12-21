@@ -38,6 +38,10 @@ class Provision(BaseModel):
         default=None,
         description="SFS number of the amending act, e.g. '2026:1198'",
     )
+    amended_by_kind: str = Field(
+        default="lag",
+        description="Kind of the amending act, 'lag' or 'förordning', as printed with its number",
+    )
     valid_from: date | None = Field(
         default=None,
         description="First day this wording is in force, from a 'Träder i kraft I' marker",
@@ -68,6 +72,13 @@ class Provision(BaseModel):
         description=(
             "True when this wording enters force 'den dag som regeringen bestämmer'. Such a "
             "wording is not in force on any date, because the date is not yet set."
+        ),
+    )
+    expiry_undetermined: bool = Field(
+        default=False,
+        description=(
+            "True when this wording stops applying 'den dag som regeringen bestämmer'. It is in "
+            "force until then, and ``valid_until`` is empty because the date is not yet set."
         ),
     )
     repealed_by: str | None = Field(
@@ -139,15 +150,19 @@ class Provision(BaseModel):
         )
         parts = [f"{address} {statute_title} ({sfs_number})"]
         if self.amended_by:
-            parts.append(f"lydelse enligt lag ({self.amended_by})")
+            parts.append(f"lydelse enligt {self.amended_by_kind} ({self.amended_by})")
         if self.repealed_by:
             parts.append(f"upphävd genom lag ({self.repealed_by})")
         if self.renumbered_by:
             parts.append(f"har betecknats {self.renumbered_to} enligt lag ({self.renumbered_by})")
         if self.valid_from:
             parts.append(f"i kraft fr.o.m. {self.valid_from.isoformat()}")
+        if self.entry_undetermined:
+            parts.append("träder i kraft den dag som regeringen bestämmer")
         if self.valid_until and self.renumbered_to:
             parts.append(f"betecknas {self.renumbered_to} fr.o.m. {self.valid_until.isoformat()}")
         elif self.valid_until:
             parts.append(f"upphör att gälla {self.valid_until.isoformat()}")
+        if self.expiry_undetermined:
+            parts.append("upphör att gälla den dag som regeringen bestämmer")
         return ", ".join(parts)

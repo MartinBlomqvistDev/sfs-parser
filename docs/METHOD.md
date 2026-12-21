@@ -10,7 +10,7 @@ So the parser is also checked with invariants: properties that must hold for eve
 
 ## The invariants
 
-All seven are in `src/sfs_parser/invariants.py` and run together through `all_violations`. The date-dependent ones are tested on 2026-08-26, 2028-07-01 and 2029-01-01 for the pinned corpus. In `--current` mode they are also tested on the date of the run.
+All nine are in `src/sfs_parser/invariants.py` and run together through `all_violations`. The date-dependent ones are tested on 2026-08-26, 2028-07-01 and 2029-01-01 for the pinned corpus. In `--current` mode they are also tested on the date of the run.
 
 | Invariant | What must hold | What a violation means |
 |---|---|---|
@@ -21,14 +21,16 @@ All seven are in `src/sfs_parser/invariants.py` and run together through `all_vi
 | Headings in text | Every provision ends with a full stop, a colon or a closing parenthesis, none ends with a line of its own that closes with `m.m.` or `m.fl.`, and none holds a `/Rubriken` or `/Kapitlet` marker | A heading is quoted as if it were law |
 | Missing headings | Within a chapter, no provision after the first heading lacks one | A paragraph has lost the heading it sits under |
 | Paragraphs in text | No provision holds a block that opens with another paragraph's marker | A lettered paragraph or a second wording is lost, which the gap check cannot see |
+| Markers in text | No provision holds a validity marker, however it is worded | A change of wording was not read, so the dates are wrong or missing |
+| Unread acts | Where a provision ends with an act, that act is the one the parser read | The citation leaves out the amending act, as if the wording were the original |
 
 Three rules govern how they are written.
 
 - **Looser than the parser.** Where an invariant reads the text itself, it uses a looser pattern than the parser rule it checks. The parser reads a repeal only in the printings it knows, such as `Har upphävts genom lag (2015:73)`. The invariant counts any paragraph whose opening sentence uses the verb, in any form or misspelling, and names an act, so a repeal the parser does not know still shows.
 - **Over every provision.** No invariant samples. The pinned corpus has 2,153 provisions and the text of 2026-12-21 has 2,224.
-- **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus. The same holds when an invariant is widened.
+- **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus. The same holds when an invariant is widened. Markers in text was not added for a defect of its own. It reports the chapter marker that the parser as ported left in socialtjänstlagen 19 kap. 6 §.
 
-The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all seven. Headings in text lets one case through: a repeal or a renumbering written on a single line, which may lack its full stop.
+The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all nine. Headings in text lets one case through: a repeal or a renumbering written on a single line, which may lack its full stop.
 
 ## The ground truth
 
@@ -65,7 +67,7 @@ One diagnosis on the way was wrong. The chapters missing from kommunallagen were
 
 ### In this repository
 
-The first benchmark here passed 93 of 93 checks with only the gap and clash invariants. Each defect below has an issue with its own pull request. Those that show on the corpus have an invariant that now catches them. The counts are the invariant's count with that one defect present; with all of them present, as in the parser as ported, they are 15 repealed in force, 6 back matter, 1,121 headings in text, 850 missing headings and 7 paragraphs in text.
+The first benchmark here passed 93 of 93 checks with only the gap and clash invariants. Each defect below has an issue with its own pull request. Those that show on the corpus have an invariant that now catches them. The counts are the invariant's count with that one defect present; with all of them present, as in the parser as ported, they are 15 repealed in force, 6 back matter, 1,121 headings in text, 850 missing headings, 7 paragraphs in text, 1 marker in text and 1 unread act.
 
 | Issue | Defect | How it shows |
 |---|---|---|
@@ -80,6 +82,8 @@ The first benchmark here passed 93 of 93 checks with only the gap and clash inva
 | [#31](https://github.com/MartinBlomqvistDev/sfs-parser/issues/31) | Headings that wrap onto a second line, and the division headings of socialtjänstlagen, were left at the end of the paragraph above them | Headings in text: 98 provisions. The invariant had compared with the headings the parser found, so it missed the same ones. 88 provisions had no heading and now have theirs |
 | [#33](https://github.com/MartinBlomqvistDev/sfs-parser/issues/33) | A repeal that opens with a lower-case letter, and a paragraph that holds only a note that it has been renumbered, were read as law in force | Repealed in force: 9 (arbetsmiljölagen 7 kap. 9 § and skollagen 5 kap. 4 e and 21 a §§, on three dates). The invariant had looked only for `Har upphävts` with a capital letter |
 | [#35](https://github.com/MartinBlomqvistDev/sfs-parser/issues/35) | Only the first paragraph under a heading carried it, and two headings that end in `m.m.` were left at the end of the paragraph above them | Missing headings: 726 provisions. Headings in text: 2, in diskrimineringslagen 2 kap. |
+| [#37](https://github.com/MartinBlomqvistDev/sfs-parser/issues/37) | An amending act printed with a space, `Lag ( 1991:677).`, was not read | Unread acts: 1 (arbetsmiljölagen 3 kap. 10 §) |
+| [#37](https://github.com/MartinBlomqvistDev/sfs-parser/issues/37) | An end date the government has yet to set was dropped, so the wording seemed to have no end | Socialtjänstlagen 30 kap. 6 a §. A unit test on the exported rows; no invariant sees a marker that was read and dropped |
 
 Fixing #6 also corrected the date of socialtjänstlagen 34 kap. 12 §. A marker above the heading of the next section had been read as the paragraph's own, so the paragraph was dated from 2027-07-01 instead of being in force now.
 
