@@ -108,6 +108,26 @@ HEADING_MARKER_LINE = re.compile(
     re.VERBOSE,
 )
 
+# An address as a user writes it: '5 kap. 12 §', '26 a kap. 1 §', or '49 §' in a
+# statute without chapters. Used by the command line, never on statute text.
+ADDRESS = re.compile(
+    r"""
+    ^\s*
+    (?:(\d+(?:[ ][a-z])?)[ ]kap\.[ ]+)?  # optional chapter, e.g. '5' or '26 a'
+    (\d+(?:[ ][a-z])?)[ ]?§              # paragraph, e.g. '12' or '11 a'
+    \s*$
+    """,
+    re.VERBOSE,
+)
+
+# An SFS number such as '2010:800', as a user passes it on the command line.
+SFS_ARGUMENT = re.compile(
+    r"""
+    ^\d{4}:\d+$  # four-digit year, colon, running number
+    """,
+    re.VERBOSE,
+)
+
 # A repealed paragraph keeps its number and carries only this sentence, with no
 # validity marker. Most print the act in parentheses, '(2015:73).', but some do
 # not: skollagen 7 kap. 11 a § reads 'Har upphävts genom lag 2025:729'. Anchoring
