@@ -1,0 +1,60 @@
+# The pinned benchmark corpus: six consolidated statutes as riksdagen served them
+# in August 2026. Riksdagen serves only the latest consolidation, so these copies
+# are the only way to reproduce the recorded result. Each text is stored gzipped
+# with LF line endings; sha256 is taken over the uncompressed text.
+#
+# Source: Sveriges riksdag, open data (https://data.riksdagen.se). Källa: Sveriges
+# riksdag. Statutes are not protected by copyright (9 § upphovsrättslagen,
+# 1960:729). The consolidated text is Regeringskansliet's; the printed SFS is the
+# formal source.
+#
+# retrieved is the modification date of the cached copy each file was made from.
+
+statutes:
+  - sfs_number: "2010:800"
+    short_title: skollagen
+    amended_through: "2026:1621"
+    source_url: https://data.riksdagen.se/dokument/sfs-2010-800.text
+    retrieved: "2026-08-27"
+    file: sfs-2010-800.text.gz
+    sha256: 689538d0005611a48498a9ce6d006740ec19f944523b3ff977af6a7ee598593f
+
+  - sfs_number: "2008:567"
+    short_title: diskrimineringslagen
+    amended_through: "2025:736"
+    source_url: https://data.riksdagen.se/dokument/sfs-2008-567.text
+    retrieved: "2026-08-27"
+    file: sfs-2008-567.text.gz
+    sha256: ca3bacecede51927bc6615f2dec962dd5e2124e3b1c8936684e1281daff075a8
+
+  - sfs_number: "2017:900"
+    short_title: förvaltningslagen
+    amended_through: "2025:582"
+    source_url: https://data.riksdagen.se/dokument/sfs-2017-900.text
+    retrieved: "2026-08-27"
+    file: sfs-2017-900.text.gz
+    sha256: dc950b2cea791d66de8570d2e58d1e9b645569c56ac0c5279613737a9fae16ea
+
+  - sfs_number: "2017:725"
+    short_title: kommunallagen
+    amended_through: "2026:836"
+    source_url: https://data.riksdagen.se/dokument/sfs-2017-725.text
+    retrieved: "2026-08-27"
+    file: sfs-2017-725.text.gz
+    sha256: cf862c0d975c4494964a8b7231d455a11c3a2ec610535fa8d5e575307000fca4
+
+  - sfs_number: "2025:400"
+    short_title: socialtjänstlagen
+    amended_through: "2026:1652"
+    source_url: https://data.riksdagen.se/dokument/sfs-2025-400.text
+    retrieved: "2026-08-27"
+    file: sfs-2025-400.text.gz
+    sha256: 32ed9560de10ff7e046e6faef6202f0e27f933694d349d30dee29aa4bdf94fdf
+
+  - sfs_number: "1977:1160"
+    short_title: arbetsmiljölagen
+    amended_through: "2026:1001"
+    source_url: https://data.riksdagen.se/dokument/sfs-1977-1160.text
+    retrieved: "2026-08-27"
+    file: sfs-1977-1160.text.gz
+    sha256: 624b11de95128fe03e292848e2cd88c8ef7684948a026f1c23ee8d125c7b21b0
