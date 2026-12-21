@@ -16,18 +16,18 @@ All six are in `src/sfs_parser/invariants.py` and run together through `all_viol
 |---|---|---|
 | Gaps | Within a chapter, no paragraph number between the first and the last is missing | A paragraph marker the parser did not see, so a paragraph is lost |
 | Clashes | On any date, an address has at most one wording in force | A citation of that address cannot say which wording it means |
-| Repealed in force | No provision whose text opens with `Har upphävts` is in force on any date | A repealed paragraph is reported as law |
+| Repealed in force | No provision whose text opens by saying that it has been repealed or renumbered is in force on any date | A paragraph that no longer exists at the address is reported as law |
 | Back matter | No provision contains a line that starts the transitional provisions or an annex | The last paragraph quotes text that is not part of it |
 | Headings in text | Every provision ends with a full stop, a colon or a closing parenthesis, and none holds a `/Rubriken` or `/Kapitlet` marker | A heading is quoted as if it were law |
 | Paragraphs in text | No provision holds a block that opens with another paragraph's marker | A lettered paragraph or a second wording is lost, which the gap check cannot see |
 
 Three rules govern how they are written.
 
-- **Looser than the parser.** Where an invariant reads the text itself, it uses a looser pattern than the parser rule it checks. The parser reads a repeal only where `Har upphävts genom lag` opens the paragraph and is followed by an SFS number. The invariant counts any paragraph opening with `Har upphävts`, so a repeal written in a form the parser does not know still shows.
+- **Looser than the parser.** Where an invariant reads the text itself, it uses a looser pattern than the parser rule it checks. The parser reads a repeal only in the printings it knows, such as `Har upphävts genom lag (2015:73)`. The invariant counts any paragraph whose opening sentence uses the verb, in any form or misspelling, and names an act, so a repeal the parser does not know still shows.
 - **Over every provision.** No invariant samples. The pinned corpus has 2,153 provisions and the text of 2026-12-21 has 2,224.
-- **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus.
+- **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus. The same holds when an invariant is widened.
 
-The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all six. Headings in text lets one case through: a repeal written on a single line, which may lack its full stop.
+The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all six. Headings in text lets one case through: a repeal or a renumbering written on a single line, which may lack its full stop.
 
 ## The ground truth
 
@@ -77,6 +77,7 @@ The first benchmark here passed 93 of 93 checks with only the gap and clash inva
 | [#25](https://github.com/MartinBlomqvistDev/sfs-parser/issues/25) | The export left out that a wording has no date set, so a query on the rows returned it as in force | Socialtjänstlagen 30 kap. 6 a §. A unit test queries the exported rows of all six statutes and compares with the parser |
 | [#29](https://github.com/MartinBlomqvistDev/sfs-parser/issues/29) | Two printings of a paragraph marker were not read: a no-break space in the designation, and the validity marker before the section sign | Paragraphs in text: 7, four in skollagen and three in arbetsmiljölagen. Skollagen 10 kap. 16 § took the date of 16 a § and was reported as not in force until 2 July 2028 |
 | [#31](https://github.com/MartinBlomqvistDev/sfs-parser/issues/31) | Headings that wrap onto a second line, and the division headings of socialtjänstlagen, were left at the end of the paragraph above them | Headings in text: 98 provisions. The invariant had compared with the headings the parser found, so it missed the same ones. 88 provisions had no heading and now have theirs |
+| [#33](https://github.com/MartinBlomqvistDev/sfs-parser/issues/33) | A repeal that opens with a lower-case letter, and a paragraph that holds only a note that it has been renumbered, were read as law in force | Repealed in force: 9 (arbetsmiljölagen 7 kap. 9 § and skollagen 5 kap. 4 e and 21 a §§, on three dates). The invariant had looked only for `Har upphävts` with a capital letter |
 
 Fixing #6 also corrected the date of socialtjänstlagen 34 kap. 12 §. A marker above the heading of the next section had been read as the paragraph's own, so the paragraph was dated from 2027-07-01 instead of being in force now.
 

@@ -23,7 +23,7 @@ The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_t
 
 - no missing paragraph number in any of the 31 chapters that have paragraphs (31 checks)
 - no address with two wordings in force on any of three dates (3)
-- no repealed provision in force on any of the same dates (3)
+- no repealed or renumbered provision in force on any of the same dates (3)
 - no transitional provisions or annexes inside a provision (1)
 - no section heading inside a provision (1)
 - no other paragraph's marker inside a provision (1)
@@ -37,7 +37,7 @@ The 59 ground-truth checks compare the parse with [`ground_truth.yaml`](ground_t
 | förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | kommunallagen (2017:725) | 2026:836 | 13 | 334 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | socialtjänstlagen (2025:400) | 2026:1652 | 36 | 359 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 120 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 120 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | **Total** | | | **2153** | | | **0** | **0** | **0** | **0** | **0** | **0** |
 
 Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
@@ -46,7 +46,7 @@ Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
 - **Multi-wording** counts addresses with more than one wording.
 - **Gaps** counts chapters with a missing paragraph number, the sign of a paragraph marker the parser did not see.
 - **Clashes** counts addresses with two wordings in force on the same date.
-- **Repealed in force** counts provisions in force whose own text opens with `Har upphävts`.
+- **Repealed in force** counts provisions in force whose own text opens by saying that they have been repealed or renumbered.
 - **Back matter** counts provisions holding an `Övergångsbestämmelser` or `Bilaga` heading.
 - **Headings in text** counts provisions that do not end as a paragraph does, or that hold a `/Rubriken` or `/Kapitlet` line.
 - **Paragraphs in text** counts markers of other paragraphs inside a provision, the sign of a lettered paragraph or a second wording the parser did not see.
@@ -62,7 +62,7 @@ Fetched 2026-12-21.
 | förvaltningslagen (2017:900) | 2025:582 | 1 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | kommunallagen (2017:725) | 2026:1991 | 13 | 336 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | socialtjänstlagen (2025:400) | 2026:1652 | 36 | 358 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 119 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| arbetsmiljölagen (1977:1160) | 2026:1001 | 9 | 119 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | **Total** | | | **2224** | | | **0** | **0** | **0** | **0** | **0** | **0** |
 
 Dates tested for clashes and repeals: 2026-12-21, 2026-08-26, 2028-07-01, 2029-01-01.

@@ -42,7 +42,7 @@ Eight paragraphs of one statute say little about the other five. Every provision
 
 - No paragraph number is missing inside a chapter. A missing number means a paragraph marker the parser did not see.
 - No paragraph has two wordings in force on the same date.
-- No provision whose own text says it has been repealed is reported as in force.
+- No provision whose own text says it has been repealed or renumbered is reported as in force.
 - No provision contains transitional provisions or an annex.
 - No provision contains a section heading.
 - No provision contains the marker of another paragraph.
@@ -63,14 +63,14 @@ uv run sfs-parser lookup 2010:800 "5 kap. 12 §" --date 2028-07-01
 
 The lookup downloads skollagen on first use. It prints the wording in force on that date, verbatim, with the act that gave it that wording and the dates it applies. Change the date to 2028-06-30 to see the other wording.
 
-The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of a date. Such a query must leave out two kinds of row that are not in force on any date: repealed paragraphs (`repealed_by` is set) and wordings whose first day the government has yet to decide (`date_undetermined` is true).
+The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of a date. Such a query must leave out three kinds of row that are not in force on any date: repealed paragraphs (`repealed_by` is set), addresses whose paragraph has moved (`renumbered_by` is set) and wordings whose first day the government has yet to decide (`date_undetermined` is true).
 
 To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--current` to run the invariants on the text riksdagen serves today.
 
 ## Limitations
 
 - **Only the current consolidation.** Riksdagen removes a wording from the text once it has stopped applying. The SFS number the text is consolidated through stays the same. A lookup for a date in the past may therefore miss the wording that applied then, and the tool says so for every past date.
-- **Repeal dates are unknown.** The text names the act that repealed a paragraph but not the date it took effect, so a repealed paragraph is treated as not in force on any date.
+- **Repeal dates are unknown.** The text names the act that repealed or renumbered a paragraph but not the date it took effect, so the old address is treated as not in force on any date.
 - **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
 - **One heading per wording.** When a section heading changes on a date, a provision carries the heading nearest above it in the text, which may not be the one in force on the date asked.
 - **A small sample.** Six consolidated acts in the same house format. Förordningar and older statutes are untested, and only eight paragraphs of skollagen are checked against a ground truth.

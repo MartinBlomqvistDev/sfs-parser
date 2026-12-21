@@ -88,11 +88,11 @@ def paragraph_gaps(statute: Statute) -> list[str]:
 
 
 def repealed_in_force(statute: Statute, dates: list[date]) -> list[str]:
-    """Find provisions in force whose own text says they have been repealed.
+    """Find provisions in force whose own text says they have been repealed or renumbered.
 
-    The test is looser than the parser's repeal rule: any paragraph opening with
-    'Har upphävts' counts, whatever follows, so a repeal written in a form the
-    parser does not know is caught here instead of being reported as law.
+    The test is looser than the parser's rules: any paragraph whose opening
+    sentence uses either verb and names an act counts, so a form the parser does
+    not know is caught here instead of being reported as law.
 
     Args:
         statute: The parsed statute.
@@ -105,7 +105,7 @@ def repealed_in_force(statute: Statute, dates: list[date]) -> list[str]:
         f"{when.isoformat()}: {_address(provision.chapter, provision.paragraph)}"
         for when in dates
         for provision in statute.in_force_on(when)
-        if patterns.REPEAL_SENTENCE.match(provision.text)
+        if patterns.VACATED_SENTENCE.match(provision.text)
     ]
 
 
@@ -135,9 +135,9 @@ def headings_in_text(statute: Statute) -> list[str]:
     A heading belongs above the paragraph it introduces. Read into the paragraph
     before it, the heading is quoted as if it were law. A paragraph ends with a
     full stop, a colon or a closing parenthesis and a heading does not, so the test
-    needs no help from the headings the parser found. A repeal sentence may lack
-    its full stop and is let through. The test also looks for '/Rubriken' and
-    '/Kapitlet' marker lines anywhere in the text.
+    needs no help from the headings the parser found. A sentence that repeals or
+    renumbers the paragraph may lack its full stop and is let through. The test also
+    looks for '/Rubriken' and '/Kapitlet' marker lines anywhere in the text.
 
     Args:
         statute: The parsed statute.
@@ -147,8 +147,8 @@ def headings_in_text(statute: Statute) -> list[str]:
     """
     found: list[str] = []
     for provision in statute.provisions:
-        is_repeal = "\n" not in provision.text and patterns.REPEAL_SENTENCE.match(provision.text)
-        ends_as_heading = not is_repeal and not provision.text.endswith((".", ":", ")"))
+        is_note = "\n" not in provision.text and patterns.VACATED_SENTENCE.match(provision.text)
+        ends_as_heading = not is_note and not provision.text.endswith((".", ":", ")"))
         lines = [line.strip() for line in provision.text.split("\n")]
         if ends_as_heading or any(patterns.HEADING_MARKER_LINE.match(line) for line in lines):
             found.append(_address(provision.chapter, provision.paragraph))
