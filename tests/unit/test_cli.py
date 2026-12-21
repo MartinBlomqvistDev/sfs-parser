@@ -84,6 +84,15 @@ class TestLookup:
         run(cache, "lookup", "2010:800", "5 kap. 12 §", "--date", "2020-01-01")
         assert "may be missing from this text" in capsys.readouterr().out
 
+    def test_a_wording_is_not_quoted_for_a_year_before_its_act(
+        self, cache: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Skollagen was issued in 2010, so none of its wordings applied in 1990."""
+        assert run(cache, "lookup", "2010:800", "7 kap. 3 §", "--date", "1990-01-01") == 0
+        output = capsys.readouterr().out
+        assert "does not hold any wording of 7 kap. 3 § Skollag (2010:800)" in output
+        assert "In force on 1990-01-01" not in output
+
     def test_an_address_that_does_not_exist_exits_1(
         self, cache: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -175,6 +184,28 @@ async def fake_fetch(sfs_number: str, settings: Settings) -> Path:
     header = f"Testlag ({sfs_number})\n\nSFS nr:     {sfs_number}\nÄndrad:     t.o.m. SFS 2026:1\n"
     target.write_bytes((header + "\n1 § Text.\n").encode("utf-8"))
     return target
+
+
+async def failed_fetch(sfs_number: str, settings: Settings) -> Path:
+    """Stand in for a download that riksdagen refuses.
+
+    Args:
+        sfs_number: The SFS number asked for.
+        settings: The settings, which are ignored.
+
+    Raises:
+        ValueError: Always.
+    """
+    raise ValueError(f"no text for {sfs_number}")
+
+
+def test_a_failed_download_gives_one_line_and_exit_code_1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The reason goes to standard error, without a traceback."""
+    monkeypatch.setattr(commands, "fetch_to_cache", failed_fetch)
+    assert run(tmp_path, "fetch", "2017:901") == 1
+    assert capsys.readouterr().err == "sfs-parser: no text for 2017:901\n"
 
 
 def test_fetch_reports_what_it_cached(

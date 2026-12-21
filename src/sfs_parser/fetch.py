@@ -7,6 +7,7 @@ from pathlib import Path
 
 import httpx
 
+from sfs_parser import patterns
 from sfs_parser.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -83,6 +84,9 @@ async def fetch_to_cache(
 ) -> Path:
     """Download a statute and write it to the cache directory.
 
+    The response is checked before it is written, so that an error page served with
+    status 200 never replaces a good copy.
+
     Riksdagen serves CRLF line endings. The text is stored with LF and written as
     bytes, because ``Path.write_text`` on Windows writes each CRLF as CR CR LF,
     which reads back as a blank line after every line.
@@ -94,8 +98,16 @@ async def fetch_to_cache(
 
     Returns:
         Path of the written file.
+
+    Raises:
+        ValueError: If the response is not the consolidated text of this statute.
     """
     text = await fetch_statute(sfs_number, settings, client)
+    header = patterns.SFS_NUMBER.search(text)
+    if header is None or header.group(1) != sfs_number:
+        raise ValueError(
+            f"{document_url(sfs_number, settings)} is not the text of SFS {sfs_number}"
+        )
     settings.cache_dir.mkdir(parents=True, exist_ok=True)
     target = cache_path(sfs_number, settings.cache_dir)
     target.write_bytes(text.replace("\r\n", "\n").encode("utf-8"))

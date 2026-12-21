@@ -18,6 +18,9 @@ from sfs_parser.fetch import (
 )
 from sfs_parser.settings import Settings, load_settings
 
+# The smallest text that is recognised as skollagen.
+SKOLLAGEN = "Skollag (2010:800)\n\nSFS nr: 2010:800\n"
+
 
 def make_settings(cache_dir: Path) -> Settings:
     """Build settings pointing at a test cache directory.
@@ -94,15 +97,30 @@ class TestFetch:
     def test_fetch_to_cache_writes_the_file(self, tmp_path: Path) -> None:
         """The cache directory is created and the text written into it."""
         settings = make_settings(tmp_path / "cache")
-        path = asyncio.run(fetch_to_cache("2010:800", settings, serve("Skollag")))
+        path = asyncio.run(fetch_to_cache("2010:800", settings, serve(SKOLLAGEN)))
         assert path == tmp_path / "cache" / "sfs-2010-800.text"
-        assert path.read_text(encoding="utf-8") == "Skollag"
+        assert path.read_text(encoding="utf-8") == SKOLLAGEN
 
     def test_fetch_to_cache_stores_lf_line_endings(self, tmp_path: Path) -> None:
         """CRLF as served is stored as LF, byte for byte, on every platform."""
         settings = make_settings(tmp_path)
-        path = asyncio.run(fetch_to_cache("2010:800", settings, serve("Rad ett\r\nRad två\r\n")))
-        assert path.read_bytes() == "Rad ett\nRad två\n".encode()
+        path = asyncio.run(
+            fetch_to_cache("2010:800", settings, serve(SKOLLAGEN.replace("\n", "\r\n")))
+        )
+        assert path.read_bytes() == SKOLLAGEN.encode()
+
+    @pytest.mark.parametrize(
+        "body", ["<html>Tjänsten är inte tillgänglig</html>", "Lag\n\nSFS nr: 2017:900\n"]
+    )
+    def test_a_response_that_is_not_the_statute_leaves_the_cache_alone(
+        self, tmp_path: Path, body: str
+    ) -> None:
+        """An error page or another statute never replaces a good copy."""
+        cached = tmp_path / "sfs-2010-800.text"
+        cached.write_text(SKOLLAGEN, encoding="utf-8")
+        with pytest.raises(ValueError, match="is not the text of SFS 2010:800"):
+            asyncio.run(fetch_to_cache("2010:800", make_settings(tmp_path), serve(body)))
+        assert cached.read_text(encoding="utf-8") == SKOLLAGEN
 
 
 class TestCachedText:
@@ -119,8 +137,8 @@ class TestCachedText:
     def test_a_missing_statute_is_downloaded_and_cached(self, tmp_path: Path) -> None:
         """Without a cached file the text is fetched, stored and returned."""
         settings = make_settings(tmp_path)
-        text = asyncio.run(cached_text("2010:800", settings, serve("Skollag\r\n")))
-        assert text == "Skollag\n"
+        text = asyncio.run(cached_text("2010:800", settings, serve(SKOLLAGEN)))
+        assert text == SKOLLAGEN
         assert cache_path("2010:800", settings.cache_dir).exists()
 
 
