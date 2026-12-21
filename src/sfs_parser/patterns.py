@@ -109,6 +109,38 @@ REPEAL_SENTENCE = re.compile(
     re.VERBOSE,
 )
 
+# The heading that ends the body of a statute: everything after it is
+# övergångsbestämmelser, numbered by amending act rather than by paragraph.
+TRANSITIONAL_HEADING = re.compile(
+    r"""
+    ^Övergångsbestämmelser  # the heading word
+    \s*$                    # alone on its line
+    """,
+    re.VERBOSE,
+)
+
+# An annex heading such as 'Bilaga 1' or 'Bilaga 2 /Upphör att gälla U:2028-07-02/'.
+# Annexes follow the övergångsbestämmelser in skollagen, but a statute may have
+# annexes and no transitional provisions.
+ANNEX_HEADING = re.compile(
+    r"""
+    ^Bilaga[ ]\d+           # 'Bilaga' and the annex number
+    (?:[ ]/[^/]*/)?         # an optional validity marker
+    \s*$                    # nothing else on the line
+    """,
+    re.VERBOSE,
+)
+
+# Any line that opens back matter, however it is written. Looser than the two
+# headings above on purpose: the invariant that uses it must catch layouts the
+# parser does not know.
+BACK_MATTER_LINE = re.compile(
+    r"""
+    ^\s*(?:Övergångsbestämmelser|Bilaga[ ]\d+)  # either kind of back matter
+    """,
+    re.VERBOSE | re.MULTILINE,
+)
+
 # The amending act printed at the end of a provision, such as 'Lag (2026:1198).'.
 # Requiring the capitalised word avoids matching a cited statute such as
 # 'socialtjänstlagen (2025:400)'.

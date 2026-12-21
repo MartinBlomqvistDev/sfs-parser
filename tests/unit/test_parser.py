@@ -118,6 +118,38 @@ class TestChapterDetection:
         assert later.valid_from == date(2027, 1, 2)
 
 
+class TestBackMatter:
+    """Transitional provisions and annexes after the last paragraph."""
+
+    def test_transitional_provisions_are_not_part_of_the_last_paragraph(self) -> None:
+        """The body ends at the 'Övergångsbestämmelser' heading."""
+        body = (
+            "29 kap. Övrigt\n\n29 § Sista paragrafen.\n\n\n"
+            "Övergångsbestämmelser\n\n2026:1243\n\n1. Denna lag träder i kraft. Lag (2026:1243).\n"
+        )
+        statute = parse_statute(build(body))
+        last = statute.provisions[-1]
+        assert last.text == "29 § Sista paragrafen."
+        assert last.amended_by is None
+
+    def test_an_annex_without_transitional_provisions_ends_the_body(self) -> None:
+        """An annex heading alone on its line also ends the body."""
+        body = (
+            "1 kap. Inledning\n\n1 § Text.\n\n\n"
+            "Bilaga 2 /Upphör att gälla U:2028-07-02/\n\nTabell\n\n"
+            "Bilaga 5 Har upphävts genom lag (2017:620).\n"
+        )
+        statute = parse_statute(build(body))
+        assert statute.provisions[0].text == "1 § Text."
+        assert statute.provisions[0].repealed_by is None
+
+    def test_an_annex_named_inside_a_paragraph_does_not_end_the_body(self) -> None:
+        """'Bilaga 1' followed by more text on the line is not an annex heading."""
+        body = "1 kap. Inledning\n\n1 § Se\n\nBilaga 1 till denna lag.\n\n2 § Mer.\n"
+        statute = parse_statute(build(body))
+        assert [p.paragraph for p in statute.provisions] == ["1", "2"]
+
+
 class TestParagraphDetection:
     """Paragraph markers, as against cross-references that wrap onto a new line."""
 
