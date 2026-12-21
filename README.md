@@ -1,4 +1,85 @@
 # sfs-parser
 
-Parses consolidated Swedish statute text (SFS) into provisions with chapter, paragraph,
-wording and validity interval. Work in progress.
+[![ci](https://github.com/MartinBlomqvistDev/sfs-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/MartinBlomqvistDev/sfs-parser/actions/workflows/ci.yml)
+
+sfs-parser reads the consolidated text of a Swedish statute from riksdagen's open data and returns every paragraph in every wording, with the dates each wording is in force.
+
+## Why the text is hard to parse
+
+Riksdagen serves each statute as plain text, structured only by line breaks. Three properties of that text break any parser that splits it on patterns.
+
+- **Paragraph numbers repeat.** Skollagen (2010:800) has a 12 § in 29 of its chapters. Only the chapter tells them apart.
+- **Chapter headings cannot be found by pattern.** In skollagen, 95 lines start with a number followed by `kap.`, and 29 of them are chapter headings. The rest are references to other chapters that happen to wrap onto the start of a line.
+- **A paragraph can have several wordings at once.** 152 paragraphs in skollagen have more than one wording in the text, each with its own dates. 5 kap. 12 § has two, and they differ by one word: a pupil the rektor moves temporarily may be taught in a *särskild* undervisningsgrupp until 30 June 2028, and in a *mindre* undervisningsgrupp from 1 July 2028.
+
+A citation that gets any of these wrong points at the wrong paragraph, or at the right paragraph on the wrong date, and nothing in the output shows it.
+
+## Results
+
+Six statutes, pinned as riksdagen served them in August 2026 and verified by checksum before every run:
+
+| Statute | Consolidated through | Provisions | Paragraphs with several wordings | Invariant violations |
+|---|---|---:|---:|---:|
+| skollagen (2010:800) | SFS 2026:1621 | 1,199 | 152 | 0 |
+| diskrimineringslagen (2008:567) | SFS 2025:736 | 88 | 1 | 0 |
+| förvaltningslagen (2017:900) | SFS 2025:582 | 49 | 0 | 0 |
+| kommunallagen (2017:725) | SFS 2026:836 | 334 | 0 | 0 |
+| socialtjänstlagen (2025:400) | SFS 2026:1652 | 359 | 23 | 0 |
+| arbetsmiljölagen (1977:1160) | SFS 2026:1001 | 117 | 2 | 0 |
+| **Total** | | **2,146** | | **0** |
+
+A provision is one wording of one paragraph, so a paragraph with two dated wordings counts twice.
+
+Skollagen is also checked against a ground truth. All 98 checks pass: 59 against facts read by hand and 39 invariant checks. The eight provisions in the ground truth were read in the statute before the parser existed. Its chapter list was completed afterwards, when the invariants found chapters the hand reading had missed.
+
+On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,217 provisions.
+
+All figures, the baseline and the definitions are in [benchmark/RESULTS.md](benchmark/RESULTS.md).
+
+## Method
+
+The ground truth covers eight paragraphs of one statute. Every provision of all six statutes is also checked with invariants: properties that must hold for every provision of every statute. They need no ground truth, so they also run on the text riksdagen serves today.
+
+- No paragraph number is missing inside a chapter. A missing number means a paragraph marker the parser did not see.
+- No paragraph has two wordings in force on the same date.
+- No provision whose own text says it has been repealed is reported as in force.
+- No provision contains transitional provisions or an annex.
+- No provision contains a section heading.
+
+Where an invariant reads the text itself, it uses a looser pattern than the parser, so that it also catches layouts the parser does not know. The last three were each shown to fail: with the fix reverted, each one reports its defect on the pinned corpus.
+
+The score reached 100 % four times before it was true. Three of those were in an earlier feasibility probe in August 2026, where a check over a sample passed while a check over every provision failed. The fourth was the first benchmark in this repository. It passed 93 of 93 checks while the parser still reported two repealed paragraphs as law in force, read each statute's transitional provisions into its last paragraph and ended 997 of its 2,146 provisions with the heading of the next section. [docs/METHOD.md](docs/METHOD.md) lists every defect the invariants found and how each one showed.
+
+## Quick start
+
+Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/MartinBlomqvistDev/sfs-parser.git && cd sfs-parser
+uv sync
+uv run sfs-parser lookup 2010:800 "5 kap. 12 §" --date 2028-07-01
+```
+
+The lookup downloads skollagen on first use. It prints the wording in force on that date, verbatim, with the act that gave it that wording and the dates it applies. Change the date to 2028-06-30 to see the other wording.
+
+The other commands are `fetch` (download the current text again), `parse` (structure and every invariant) and `export --format jsonl` or `--format parquet` (Parquet needs the `parquet` extra). The export has one row per wording, with `valid_from` as the first day a wording applies and `valid_to` as the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of any date.
+
+To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--current` to run the invariants on the text riksdagen serves today.
+
+## Limitations
+
+- **Only the current consolidation.** Riksdagen removes a wording from the text once it has stopped applying. The SFS number the text is consolidated through stays the same. A lookup for a date in the past may therefore miss the wording that applied then, and the tool says so for every past date.
+- **Repeal dates are unknown.** The text names the act that repealed a paragraph but not the date it took effect, so a repealed paragraph is treated as not in force on any date.
+- **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
+- **One heading per wording.** When a section heading changes on a date, a provision carries the heading nearest above it in the text, which may not be the one in force on the date asked.
+- **A small sample.** Six consolidated acts in the same house format. Förordningar and older statutes are untested, and only eight provisions of skollagen are checked by hand.
+- **Invariants only find inconsistencies.** A wrong text that is consistent with itself passes all of them.
+- **Not the authentic text.** The consolidation is Regeringskansliet's. The statute as published in Svensk författningssamling is what applies.
+
+## Possible use
+
+A parent of a child with an NPF diagnosis could quote the paragraph of skollagen that a school's decision rests on, in the wording in force today or on a coming date, with the act that gave it that wording.
+
+## Licence and source
+
+The code is under the [MIT licence](LICENSE). The statute texts come from Sveriges riksdag's open data, which may be used and shared with the source stated. Source: Sveriges riksdag. Swedish statutes are not protected by copyright (9 § upphovsrättslagen, 1960:729). This project is not affiliated with or endorsed by Sveriges riksdag.
