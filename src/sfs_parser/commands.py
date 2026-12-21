@@ -11,7 +11,7 @@ from pathlib import Path
 from sfs_parser.address import Address
 from sfs_parser.export import export_rows, write_jsonl, write_parquet
 from sfs_parser.fetch import cached_text, document_url, fetch_to_cache
-from sfs_parser.invariants import all_violations
+from sfs_parser.invariants import all_violations, change_dates
 from sfs_parser.lookup import lookup_report
 from sfs_parser.parser import parse_statute
 from sfs_parser.settings import Settings
@@ -54,12 +54,17 @@ def run_parse(args: argparse.Namespace, settings: Settings, today: date) -> int:
     Args:
         args: Parsed arguments with ``sfs``.
         settings: The settings.
-        today: The date the date-dependent invariants are tested on.
+        today: The date of the run. The date-dependent invariants are tested on it
+            and on every date a wording enters force or stops applying.
 
     Returns:
-        Exit code 0 when no invariant is violated, 1 otherwise.
+        Exit code 0 when no invariant is violated, 1 when one is or when the text
+        has no provisions at all.
     """
     statute = load_statute(args.sfs, settings)
+    if not statute.provisions:
+        print(f"No provisions found in {statute.title}: the parser does not read its layout.")
+        return 1
     addresses = Counter((p.chapter, p.paragraph) for p in statute.provisions)
     multi = sum(1 for count in addresses.values() if count > 1)
     repealed = sum(1 for p in statute.provisions if p.repealed_by)
@@ -69,7 +74,7 @@ def run_parse(args: argparse.Namespace, settings: Settings, today: date) -> int:
         f"{multi} paragraphs with more than one wording, {repealed} repealed"
     )
     print(f"In force on {today.isoformat()}: {len(statute.in_force_on(today))} provisions")
-    violations = all_violations(statute, [today])
+    violations = all_violations(statute, sorted({today, *change_dates(statute)}))
     print("Invariants: " + ", ".join(f"{name.lower()} {len(v)}" for name, v in violations.items()))
     for name, found in violations.items():
         for item in found:

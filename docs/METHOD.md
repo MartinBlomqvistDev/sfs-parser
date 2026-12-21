@@ -10,10 +10,11 @@ So the parser is also checked with invariants: properties that must hold for eve
 
 ## The invariants
 
-All nine are in `src/sfs_parser/invariants.py` and run together through `all_violations`. The date-dependent ones are tested on 2026-08-26, 2028-07-01 and 2029-01-01 for the pinned corpus. In `--current` mode they are also tested on the date of the run.
+All ten are in `src/sfs_parser/invariants.py` and run together through `all_violations`. The date-dependent ones are tested on 2026-08-26, 2028-07-01 and 2029-01-01 for the pinned corpus. In `--current` mode they are also tested on the date of the run.
 
 | Invariant | What must hold | What a violation means |
 |---|---|---|
+| Missing chapters | No chapter number between 1 and the last is missing | A chapter heading the parser did not see, so its paragraphs are filed under the chapter before it |
 | Gaps | Within a chapter, no paragraph number between the first and the last is missing | A paragraph marker the parser did not see, so a paragraph is lost |
 | Clashes | On any date, an address has at most one wording in force | A citation of that address cannot say which wording it means |
 | Repealed in force | No provision whose text opens by saying that it has been repealed or renumbered is in force on any date | A paragraph that no longer exists at the address is reported as law |
@@ -28,9 +29,9 @@ Three rules govern how they are written.
 
 - **Looser than the parser.** Where an invariant reads the text itself, it uses a looser pattern than the parser rule it checks. The parser reads a repeal only in the printings it knows, such as `Har upphävts genom lag (2015:73)`. The invariant counts any paragraph whose opening sentence uses the verb, in any form or misspelling, and names an act, so a repeal the parser does not know still shows.
 - **Over every provision.** No invariant samples. The pinned corpus has 2,153 provisions and the text of 2026-12-21 has 2,224.
-- **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus. The same holds when an invariant is widened. Markers in text was not added for a defect of its own. It reports the chapter marker that the parser as ported left in socialtjänstlagen 19 kap. 6 §.
+- **Shown to fail.** An invariant added for a defect is run with the fix reverted, and must report the defect on the pinned corpus. The same holds when an invariant is widened. Markers in text was not added for a defect of its own. It reports the chapter marker that the parser as ported left in socialtjänstlagen 19 kap. 6 §. Missing chapters was added for statutes outside the corpus and has nothing to report on the pinned one. In twelve other acts it reported 12 chapters before the fix and 2 after it.
 
-The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all nine. Headings in text lets one case through: a repeal or a renumbering written on a single line, which may lack its full stop.
+The invariants only find inconsistencies. A wording with the wrong text but consistent dates passes all ten. Headings in text lets one case through: a repeal or a renumbering written on a single line, which may lack its full stop.
 
 ## The ground truth
 
@@ -84,6 +85,7 @@ The first benchmark here passed 93 of 93 checks with only the gap and clash inva
 | [#35](https://github.com/MartinBlomqvistDev/sfs-parser/issues/35) | Only the first paragraph under a heading carried it, and two headings that end in `m.m.` were left at the end of the paragraph above them | Missing headings: 726 provisions. Headings in text: 2, in diskrimineringslagen 2 kap. |
 | [#37](https://github.com/MartinBlomqvistDev/sfs-parser/issues/37) | An amending act printed with a space, `Lag ( 1991:677).`, was not read | Unread acts: 1 (arbetsmiljölagen 3 kap. 10 §) |
 | [#37](https://github.com/MartinBlomqvistDev/sfs-parser/issues/37) | An end date the government has yet to set was dropped, so the wording seemed to have no end | Socialtjänstlagen 30 kap. 6 a §. A unit test on the exported rows; no invariant sees a marker that was read and dropped |
+| [#39](https://github.com/MartinBlomqvistDev/sfs-parser/issues/39) | A chapter heading with a capital `Kap.`, over three lines or waiting for a date the government has yet to set was not read | Missing chapters: 10, in three statutes outside the corpus |
 
 Fixing #6 also corrected the date of socialtjänstlagen 34 kap. 12 §. A marker above the heading of the next section had been read as the paragraph's own, so the paragraph was dated from 2027-07-01 instead of being in force now.
 

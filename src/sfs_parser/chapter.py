@@ -21,3 +21,9 @@ class Chapter(BaseModel):
     valid_until: date | None = Field(
         default=None, description="First day the chapter no longer applies, from a marker above it"
     )
+    entry_undetermined: bool = Field(
+        default=False, description="True when the chapter enters force on a date not yet set"
+    )
+    expiry_undetermined: bool = Field(
+        default=False, description="True when the chapter stops applying on a date not yet set"
+    )

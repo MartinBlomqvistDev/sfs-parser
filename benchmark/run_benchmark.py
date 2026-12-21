@@ -26,6 +26,7 @@ from sfs_parser.invariants import (
     back_matter_in_provisions,
     headings_in_text,
     markers_in_text,
+    missing_chapters,
     missing_headings,
     missing_paragraphs,
     paragraphs_in_text,
@@ -111,6 +112,8 @@ def check_ground_truth(
     invariants.check(not headless, f"headings missing from {headless[:3]}")
     holding = paragraphs_in_text(statute)
     invariants.check(not holding, f"paragraphs read into others: {holding[:3]}")
+    lost = missing_chapters(statute)
+    invariants.check(not lost, f"missing chapters: {lost[:3]}")
     marked = markers_in_text(statute)
     invariants.check(not marked, f"markers left in {marked[:3]}")
     unread = unread_acts(statute)

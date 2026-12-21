@@ -515,6 +515,48 @@ class TestValidity:
         assert provision.text == "6 c § Text."
 
 
+class TestChapterLayouts:
+    """Chapter headings as they are printed in statutes outside the corpus."""
+
+    def test_a_capitalised_kap_opens_a_chapter(self) -> None:
+        """Upphovsrättslagen prints '4 Kap. Upphovsrättens giltighet'."""
+        statute = parse_statute(build("1 Kap. Första\n\n1 § Text.\n\n2 kap. Andra\n\n1 § Text.\n"))
+        assert statute.chapter_designations == ["1", "2"]
+
+    def test_a_title_over_three_lines_is_joined(self) -> None:
+        """Offentlighets- och sekretesslagen 36 kap. ends its first line with 'och'."""
+        body = (
+            "36 kap. Sekretess till skydd för enskild i vissa mål och\n"
+            "ärenden hos domstol, i vissa fall av medling, i ärenden om\n"
+            "rättshjälp, m.m.\n\n1 § Text.\n"
+        )
+        chapter = parse_statute(build(body)).chapters[0]
+        assert chapter.title.startswith("Sekretess till skydd")
+        assert chapter.title.endswith("i ärenden om rättshjälp, m.m.")
+
+    def test_a_chapter_can_wait_for_a_date(self) -> None:
+        """Brottsbalken 27 kap. is replaced on a day the government has yet to set."""
+        body = (
+            "/Kapitlet upphör att gälla U:den dag som regeringen bestämmer "
+            "genom lag (2026:1654)./\n"
+            "27 kap. Om villkorlig dom\n\n1 § Gammal text.\n\n"
+            "/Kapitlet träder i kraft I:den dag som regeringen bestämmer/\n"
+            "27 kap. Om tilläggssanktioner\n\n1 § Ny text.\n"
+        )
+        statute = parse_statute(build(body))
+        old, new = statute.find("27", "1")
+        assert (old.expiry_undetermined, old.entry_undetermined) == (True, False)
+        assert (new.expiry_undetermined, new.entry_undetermined) == (False, True)
+        assert statute.in_force_on(date(2026, 8, 26)) == [old]
+
+    def test_a_marker_directly_after_the_section_sign_is_read(self) -> None:
+        """Socialförsäkringsbalken 5 kap. prints '11 a §/Träder i kraft I:2027-01-01/'."""
+        body = "5 kap. Test\n\n11 a §/Träder i kraft I:2027-01-01/\nText.\n"
+        provision = parse_statute(build(body)).provisions[0]
+        assert provision.valid_from == date(2027, 1, 1)
+        assert provision.text == "11 a § Text."
+
+
 class TestAmendingAct:
     """The act that closes a provision."""
 

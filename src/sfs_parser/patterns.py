@@ -12,7 +12,7 @@ import re
 CHAPTER = re.compile(
     r"""
     ^(\d+(?:[ ][a-z])?)     # designation: '5', or '6 a' for a lettered chapter
-    [ ]kap\.                # the abbreviation 'kap.'
+    [ ][Kk]ap\.             # 'kap.', or 'Kap.' as in upphovsrättslagen
     \s*(.*)$                # heading text, possibly empty
     """,
     re.VERBOSE,
@@ -23,7 +23,7 @@ PARAGRAPH = re.compile(
     r"""
     ^(\d+(?:[ ][a-z])?)     # designation: '13', or '13 a'
     [ ]§                    # the section sign
-    (?:\s|$)                # whitespace or end of line; rejects '5 d §.', '11 §,' and '12 i §§)'
+    (?:\s|/|$)              # whitespace, a marker or end of line; rejects '5 d §.' and '12 i §§)'
     """,
     re.VERBOSE,
 )
@@ -145,8 +145,22 @@ HEADING_VALIDITY = re.compile(
     re.VERBOSE,
 )
 
+# The same two markers for a change that waits for a date, as in brottsbalken:
+# '/Kapitlet träder i kraft I:den dag som regeringen bestämmer/'.
+UNDETERMINED_HEADING = re.compile(
+    r"""
+    ^/(?:Rubriken|Kapitlet)[ ]
+    (träder[ ]i[ ]kraft|upphör[ ]att[ ]gälla)          # which way the change goes
+    \s+([UI])                                          # U for upphör, I for ikraftträdande
+    [: ]den[ ]dag[ ](?:som[ ])?regeringen[ ]bestämmer  # no date yet
+    (?:[ ]genom[ ]lag[ ]\(\d{4}:\d+\)\.)?              # optional ' genom lag (2026:1654).'
+    /\s*$                                              # nothing else on the line
+    """,
+    re.VERBOSE,
+)
+
 # Any chapter or section heading marker line, however it is worded. Looser than
-# the two patterns above on purpose: the invariant that uses it must catch marker
+# the patterns above on purpose: the invariant that uses it must catch marker
 # lines the parser does not know.
 HEADING_MARKER_LINE = re.compile(
     r"""

@@ -67,6 +67,23 @@ def _by_chapter(item: tuple[str, set[int]]) -> tuple[int, str]:
     return _chapter_order(item[0])
 
 
+def missing_chapters(statute: Statute) -> list[str]:
+    """Find chapter numbers missing between 1 and the last chapter.
+
+    A chapter heading the parser does not see takes its paragraphs with it into
+    the chapter before, where their numbers start over. A repealed chapter keeps
+    its heading, so its number is not missing.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        One description per missing chapter, e.g. '36 kap.'.
+    """
+    present = {_chapter_order(designation)[0] for designation in statute.chapter_designations}
+    return [f"{n} kap." for n in range(1, max(present, default=0) + 1) if n not in present]
+
+
 def paragraph_gaps(statute: Statute) -> list[str]:
     """Find chapters with a missing paragraph number.
 
@@ -244,6 +261,19 @@ def unread_acts(statute: Statute) -> list[str]:
     return found
 
 
+def change_dates(statute: Statute) -> list[date]:
+    """List every date on which some wording enters force or stops applying.
+
+    Args:
+        statute: The parsed statute.
+
+    Returns:
+        The dates, in order.
+    """
+    dates = {day for p in statute.provisions for day in (p.valid_from, p.valid_until) if day}
+    return sorted(dates)
+
+
 def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
     """Run every invariant on one statute.
 
@@ -256,6 +286,7 @@ def all_violations(statute: Statute, dates: list[date]) -> dict[str, list[str]]:
         when the statute passes.
     """
     return {
+        "Missing chapters": missing_chapters(statute),
         "Gaps": paragraph_gaps(statute),
         "Clashes": version_clashes(statute, dates),
         "Repealed in force": repealed_in_force(statute, dates),

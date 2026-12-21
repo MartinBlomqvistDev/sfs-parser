@@ -116,6 +116,28 @@ class TestParseAndExport:
         assert "32 chapters, 1203 provisions" in output
         assert "gaps 0, clashes 0" in output
 
+    def test_parse_fails_on_a_text_without_provisions(
+        self, cache: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Nothing to check is not the same as nothing wrong."""
+        text = "Lag (2020:1)\n\nSFS nr: 2020:1\n\nArt. 1. Text.\n"
+        cache_path("2020:1", cache).write_bytes(text.encode("utf-8"))
+        assert run(cache, "parse", "2020:1") == 1
+        assert "No provisions found" in capsys.readouterr().out
+
+    def test_parse_tests_every_date_a_wording_changes(
+        self, cache: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Two wordings that overlap only in 2090 are found whatever the date of the run."""
+        text = (
+            "Lag (2020:1)\n\nSFS nr: 2020:1\n\n1 kap. Test\n\n"
+            "1 § /Träder i kraft I:2090-01-01/\nText A.\n\n"
+            "1 § /Träder i kraft I:2090-07-01/\nText B.\n"
+        )
+        cache_path("2020:1", cache).write_bytes(text.encode("utf-8"))
+        assert run(cache, "parse", "2020:1") == 1
+        assert "clashes: 2090-07-01: 1 kap. 1 §" in capsys.readouterr().out
+
     def test_export_jsonl_writes_one_row_per_wording(self, cache: Path, tmp_path: Path) -> None:
         """Every wording becomes one JSON object with the documented columns."""
         output = tmp_path / "skollagen.jsonl"
