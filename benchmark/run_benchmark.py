@@ -58,7 +58,7 @@ def summarise(entry: CorpusEntry, statute: Statute, dates: list[date]) -> Statut
     Args:
         entry: The statute's manifest entry.
         statute: The parsed statute.
-        dates: Dates for the version invariant.
+        dates: The dates the date-dependent invariants are tested on.
 
     Returns:
         The statute's row in the summary table.
@@ -84,7 +84,7 @@ def check_ground_truth(
     Args:
         statute: The parsed ground-truth statute.
         truth: The parsed ground_truth.yaml.
-        dates: Dates for the version invariant.
+        dates: The dates the date-dependent invariants are tested on.
 
     Returns:
         The ground-truth tally and the invariant tally.

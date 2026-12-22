@@ -60,7 +60,7 @@ VALIDITY = re.compile(
     /
     (Rubriken[ ])?                                  # set when the marker dates the heading
     (Upphör[ ]att[ ]gälla|upphör[ ]att[ ]gälla      # the wording stops applying
-    |Träder[ ]i[ ]kraft|träder[ ]i[ ]kraft)         # the wording enters force
+    |Träder[ ]i[ ]kraft|träder[ ]i[ ]kraft)         # the wording enters into force
     (?:\s+([UI]))?                                  # U or I; one printing leaves it out
     [: ](\d{4}-\d{2}-\d{2})                         # separator, then the ISO date
     (?:[ ]genom[ ]lag[ ]\((\d{4}:\d+)\)\.)?         # optional ' genom lag (2026:1242).'

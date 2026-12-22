@@ -51,7 +51,14 @@ def statute_table(rows: list[StatuteSummary]) -> str:
         The table, with a total row.
     """
     names = list(rows[0].violations)
-    header = ["Statute", "t.o.m. SFS", "Chapters", "Provisions", "Multi-wording", "Repealed"]
+    header = [
+        "Statute",
+        "Consolidated through",
+        "Chapters",
+        "Provisions",
+        "Several wordings",
+        "Repealed",
+    ]
     lines = [
         "| " + " | ".join(header + names) + " |",
         "|---|---|" + "---:|" * (len(header) - 2 + len(names)),

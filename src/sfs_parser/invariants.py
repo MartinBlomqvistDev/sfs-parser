@@ -87,8 +87,8 @@ def missing_chapters(statute: Statute) -> list[str]:
 def paragraph_gaps(statute: Statute) -> list[str]:
     """Find chapters with a missing paragraph number.
 
-    A gap is the signature of a paragraph marker the parser failed to see. It is
-    the silent failure: the provision is absent and nothing else says so.
+    A gap usually means that the parser did not see a paragraph marker, so that
+    paragraph is missing from the result. Nothing else in the output shows it.
 
     Args:
         statute: The parsed statute.
@@ -129,9 +129,9 @@ def repealed_in_force(statute: Statute, dates: list[date]) -> list[str]:
 def back_matter_in_provisions(statute: Statute) -> list[str]:
     """Find provisions whose text contains transitional provisions or an annex.
 
-    The back matter of a statute is not a paragraph. Read into one, it makes that
-    paragraph quote text it does not contain and take its amending act and
-    repeal from somewhere else.
+    The back matter of a statute is not a paragraph. A paragraph that absorbs
+    it quotes text that is not its own, and can be given the wrong amending act
+    or a repeal that does not concern it.
 
     Args:
         statute: The parsed statute.
@@ -262,7 +262,7 @@ def unread_acts(statute: Statute) -> list[str]:
 
 
 def change_dates(statute: Statute) -> list[date]:
-    """List every date on which some wording enters force or stops applying.
+    """List every date on which some wording enters into force or stops applying.
 
     Args:
         statute: The parsed statute.

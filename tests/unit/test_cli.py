@@ -84,6 +84,15 @@ class TestLookup:
         run(cache, "lookup", "2010:800", "5 kap. 12 §", "--date", "2020-01-01")
         assert "may be missing from this text" in capsys.readouterr().out
 
+    def test_does_not_say_a_wording_was_in_force_when_its_first_day_is_unknown(
+        self, cache: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Lag (2026:1198) is from 2026, but the text does not state when its wording began."""
+        run(cache, "lookup", "2010:800", "5 kap. 12 §", "--date", "2026-01-15")
+        output = capsys.readouterr().out
+        assert "which may be after 2026-01-15." in output
+        assert "In force on 2026-01-15." not in output
+
     def test_a_wording_is_not_quoted_for_a_year_before_its_act(
         self, cache: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:

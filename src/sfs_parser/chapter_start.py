@@ -13,9 +13,9 @@ class ChapterStart(NamedTuple):
         line: Zero-based line index of the heading.
         designation: Chapter designation as printed, e.g. '5' or '6 a'.
         title: Heading text without the number.
-        valid_from: Date the whole chapter enters force, if a chapter marker says so.
+        valid_from: Date the whole chapter enters into force, if a chapter marker says so.
         valid_until: Date the whole chapter stops applying, if a chapter marker says so.
-        entry_undetermined: True when the chapter enters force on a date not yet set.
+        entry_undetermined: True when the chapter enters into force on a date not yet set.
         expiry_undetermined: True when the chapter stops applying on a date not yet set.
     """
 

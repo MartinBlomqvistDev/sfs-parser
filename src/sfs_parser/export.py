@@ -38,12 +38,13 @@ def export_rows(statute: Statute) -> list[Row]:
 
     ``valid_from`` is the first day a wording is in force and ``valid_to`` the
     first day it no longer is, so the interval is half-open. Either is empty
-    when the text gives no date: in force since before the consolidation, or
-    with no end in sight. ``valid_from_undetermined`` is true for a wording that
-    enters into force on a day the government has yet to set; it has no
-    ``valid_from`` either, but it is not in force on any date. Nor is a paragraph
-    with ``repealed_by`` or ``renumbered_by`` set. ``valid_to_undetermined`` is true
-    for a wording that applies until a day the government has yet to set.
+    when the text gives no date. A wording without ``valid_from`` had begun to
+    apply when the text was consolidated, on a day the text does not state. The
+    exception is a wording that enters into force on a day the government has
+    yet to set: ``valid_from_undetermined`` is then true, and it is not in force
+    on any date. Nor is a paragraph with ``repealed_by`` or ``renumbered_by``
+    set. A wording without ``valid_to`` has no end date in the text;
+    ``valid_to_undetermined`` is true when the government has yet to set one.
 
     Args:
         statute: The parsed statute.
