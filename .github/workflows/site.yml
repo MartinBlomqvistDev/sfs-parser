@@ -7,9 +7,7 @@ name: site
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 4 * * 1"
-  workflow_dispatch:
+  workflow_dispatch:  # the Cloudflare Worker in trigger/ starts a run every Monday
 
 permissions:
   contents: read
