@@ -2,9 +2,9 @@
 
 [![ci](https://github.com/MartinBlomqvistDev/sfs-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/MartinBlomqvistDev/sfs-parser/actions/workflows/ci.yml)
 
-sfs-parser reads the consolidated text of a Swedish statute, the current text with all amendments worked in, from riksdagen's open data. It returns one row for each wording of each paragraph (§), with its amending act and the dates the text states.
+sfs-parser reads Swedish statutes from riksdagen's open data. It works on the consolidated text, which has all amendments worked in, and returns one row for each wording of each paragraph (§), with its amending act and the dates the text states.
 
-Ten checks run over every wording in six statutes, 2,153 in all, and find no errors. Eight paragraphs of skollagen, the Education Act, match a ground truth read from the statute text. Of twelve other statutes tried, six pass every check.
+Ten checks run over all 2,153 wordings in six statutes and find no errors. Eight paragraphs of skollagen, the Education Act, match a ground truth read from the statute text. Of twelve other statutes tried, six pass every check.
 
 [Try the demo](https://martinblomqvistdev.github.io/sfs-parser/) (in Swedish): choose a paragraph and a date, read the wording in force that day and see which words differ from another wording.
 
@@ -20,7 +20,7 @@ A parser that gets any of these wrong cites the wrong paragraph or the wrong wor
 
 ## How it parses
 
-Patterns only propose candidates. The structure of the document decides. A chapter heading must open a new block, its number must come after the last accepted chapter, and its title must not read as a piece of a reference. A paragraph marker must also open a new block. Each paragraph ends where the headings of the next one begin, and the markers directly after its number date that wording. The rules are in [parser.py](src/sfs_parser/parser.py) and the patterns in [patterns.py](src/sfs_parser/patterns.py).
+The parser finds candidates for chapters and paragraphs with patterns and tests each one against the structure of the document. A chapter heading must open a new block, its number must come after the last accepted chapter, and its title must not read as a piece of a reference. A paragraph marker must also open a new block. Each paragraph ends where the headings of the next one begin, and the markers directly after its number date that wording. The rules are in [parser.py](src/sfs_parser/parser.py) and the patterns in [patterns.py](src/sfs_parser/patterns.py).
 
 ## Results
 
@@ -44,7 +44,7 @@ On the text riksdagen served on 2026-12-21, with skollagen consolidated through 
 
 Eight paragraphs of one statute are a small sample. Every provision of all six statutes is therefore also checked with ten invariants. They look for lost chapters and paragraphs, for two wordings in force on the same date, for repealed paragraphs reported as law, and for headings, markers or transitional provisions read into a paragraph. They need no ground truth, so they also run on the text riksdagen serves today. [docs/METHOD.md](docs/METHOD.md#the-invariants) defines each one.
 
-The benchmark has passed in full eight times while the parser still had defects. Three of those were in a feasibility probe in August 2026, where a check over a sample passed and a check over every provision failed. The first benchmark in this repository passed 93 of 93 checks while the parser reported five repealed or renumbered paragraphs as law in force and ended 1,121 of 2,146 provisions with the heading of the next section. Each defect led to a fix and a test, and to a new or wider invariant where one can see it. [docs/METHOD.md](docs/METHOD.md#defects-found) lists them all.
+The benchmark has passed in full eight times while the parser still had defects. Three of those were in a feasibility probe in August 2026, where a check over a sample passed and a check over every provision failed. The first benchmark in this repository passed 93 of 93 checks while the parser reported five repealed or renumbered paragraphs as law in force and ended 1,121 of 2,146 provisions with the heading of the next section. Each of them has been fixed and has a test. Where an invariant could have caught the defect, one was added or widened. [docs/METHOD.md](docs/METHOD.md#defects-found) lists them all.
 
 ## Quick start
 
@@ -87,7 +87,7 @@ The demo is plain HTML, CSS and JavaScript in [site/](site). It reads the parser
 
 ## Possible use
 
-The rows can be the base of a tool that has to quote the right paragraph in the right wording, for example one for parents of children with ADHD or autism who are in contact with their school.
+The rows can feed a tool that has to quote the right paragraph in the right wording. One example is a tool for parents preparing for a school meeting about a child with a neurodevelopmental condition, such as ADHD or autism.
 
 ## Licence and source
 
