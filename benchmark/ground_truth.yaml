@@ -4,9 +4,12 @@
 # The eight paragraphs below, with eleven wordings between them, were read from the
 # consolidated text. Four of them (5 kap. 12 and 24 §§, 28 kap. 18 §, 1 kap. 4 §)
 # are cited in notes on the statute written the day before the parser; this file
-# was written while the parser was being built. The chapter list was completed later: the first reading counted
-# 29 chapters, and the parser's invariants found the three lettered chapters and
-# the repealed 9 kap. Both were checked by reading the statute text.
+# was written while the parser was being built. The facts given for the eight
+# were compared by hand with the pinned text on 2026-12-22.
+#
+# The chapter list was completed later: the first reading counted 29 chapters, and
+# the parser's invariants found the three lettered chapters and the repealed 9 kap.
+# Both were checked by reading the statute text.
 #
 # Fields:
 #   chapter, paragraph : the citable address

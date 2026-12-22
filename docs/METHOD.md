@@ -35,7 +35,7 @@ The invariants only find inconsistencies. A wording with the wrong text but cons
 
 ## The ground truth
 
-`benchmark/ground_truth.yaml` holds eight paragraphs of skollagen, with eleven wordings between them, as amended through SFS 2026:1621. For each it gives the chapter, paragraph and heading, how many wordings exist, the amending act and the dates of each wording, and a phrase each wording must contain. The facts were read from the statute text. Four of the eight paragraphs (5 kap. 12 and 24 §§, 28 kap. 18 § and 1 kap. 4 §) are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built.
+`benchmark/ground_truth.yaml` holds eight paragraphs of skollagen, with eleven wordings between them, as amended through SFS 2026:1621. For each it gives the chapter, paragraph and heading, how many wordings exist, the amending act and the dates of each wording, and a phrase each wording must contain. The facts were read from the statute text. Four of the eight paragraphs (5 kap. 12 and 24 §§, 28 kap. 18 § and 1 kap. 4 §) are cited in notes on skollagen written the day before the parser. The file itself was written while the parser was being built. On 2026-12-22 the heading, amending act, dates and phrase given for each wording were compared by hand with the pinned text, and all of them matched.
 
 The chapter list was completed afterwards. The first reading counted 29 chapters; the invariants found the three lettered chapters (6 a, 17 a and 26 a kap.) and the repealed 9 kap. Both corrections were checked by reading the statute text.
 
