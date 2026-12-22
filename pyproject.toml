@@ -72,7 +72,7 @@ line-ending = "lf"
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests", "benchmark"]
+files = ["src", "tests", "benchmark", "scripts"]
 
 [[tool.mypy.overrides]]
 module = ["pyarrow", "pyarrow.*"]

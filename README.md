@@ -6,6 +6,8 @@ sfs-parser reads the consolidated text of a Swedish statute, the current text wi
 
 Ten checks run over every wording in six statutes, 2,153 in all, and find no errors. Eight paragraphs of skollagen, the Education Act, match a ground truth read from the statute text. Of twelve other statutes tried, six pass every check.
 
+[Try the demo](https://martinblomqvistdev.github.io/sfs-parser/) (in Swedish): choose a paragraph and a date, read the wording in force that day and see which words differ from another wording.
+
 ## Why the text is hard to parse
 
 Riksdagen serves each statute as plain text, structured only by line breaks. There is also an HTML version with a link anchor on each paragraph, but the dates are still plain text inside it, and 10 of the 1,274 wordings in skollagen through SFS 2026:1636 lack an anchor of their own. This parser reads the plain text. Three properties of it break a parser that relies on patterns alone.
@@ -70,6 +72,8 @@ In the export, `valid_from` is the first day a wording applies and `valid_to` th
 
 To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--current` to run the invariants on the text riksdagen serves today.
 
+The demo is plain HTML, CSS and JavaScript in [site/](site). It reads the parser's own export, which GitHub Actions builds from riksdagen's current text every week.
+
 ## Limitations
 
 - **Not the authentic text and not legal advice.** The consolidation is made by Regeringskansliet, and the split into wordings and dates by this parser. What applies is the statute as published in Svensk författningssamling.
@@ -87,4 +91,4 @@ The rows can be the base of a tool that has to quote the right paragraph in the 
 
 ## Licence and source
 
-The code is under the [MIT licence](LICENSE). The statute texts come from Sveriges riksdag's open data, which may be used and shared with the source stated. Source: Sveriges riksdag. Swedish statutes are not protected by copyright (9 § upphovsrättslagen, 1960:729). This project is not affiliated with or endorsed by Sveriges riksdag.
+The code is under the [MIT licence](LICENSE). The statute texts come from Sveriges riksdag's open data, which may be used and shared with the source stated. Source: Sveriges riksdag. Swedish statutes are not protected by copyright (9 § upphovsrättslagen, 1960:729). The demo uses the typeface Archivo under the [SIL Open Font License](site/fonts/OFL.txt). This project is not affiliated with or endorsed by Sveriges riksdag.
