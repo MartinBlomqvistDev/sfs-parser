@@ -20,7 +20,7 @@ All ten are in `src/sfs_parser/invariants.py` and run together through `all_viol
 | Repealed in force | No provision whose text opens by saying that it has been repealed or renumbered is in force on any date | A paragraph that no longer exists at the address is reported as law |
 | Back matter | No provision contains a line that starts the transitional provisions or an annex | The last paragraph quotes text that is not part of it |
 | Headings in text | Every provision ends with a full stop, a colon or a closing parenthesis. None ends with a separate line that closes with `m.m.` or `m.fl.` None holds a `/Rubriken` or `/Kapitlet` marker | A heading is quoted as if it were law |
-| Missing headings | Within a chapter, no provision after the first heading lacks one | A paragraph has lost the heading it sits under |
+| Missing headings | Within a chapter, once a provision has a heading, no later provision that begins on or after the same day lacks one | A paragraph has lost the heading it sits under |
 | Paragraphs in text | No provision holds a block that opens with another paragraph's marker | A lettered paragraph or a second wording is lost, which the gap check cannot see |
 | Markers in text | No provision holds a validity marker, however it is worded | A change of wording was not read, so the dates are wrong or missing |
 | Unread acts | Where a provision ends with an act, that act is the one the parser read | The citation leaves out the amending act, as if the wording were the original |
@@ -68,12 +68,13 @@ One diagnosis on the way was wrong. The chapter missing from kommunallagen was f
 
 ### In this repository
 
-Four times the benchmark passed in full while the parser still had defects:
+Five times the benchmark passed in full while the parser still had defects:
 
 - **93 of 93.** Five repealed or renumbered paragraphs were reported as law in force. The last paragraph of each statute held its transitional provisions. 1,121 of the 2,146 provisions ended with the heading of the next section.
 - **98 of 98.** Seven wordings lay hidden inside the paragraph before them.
 - **99 of 99.** 100 provisions still ended with a heading, because the invariant looked only for headings the parser had already found.
 - **99 of 99 again.** Three repealed or renumbered paragraphs were still reported as law in force, 726 provisions lacked the heading they sit under, two ended with a heading and one lacked its amending act.
+- **103 of 103.** 35 provisions carried a heading that had yet to begin.
 
 Each defect below has an issue, and each fix has a pull request. Each count is what the invariant reports when only that defect is present. The first version of the parser in this repository had all of them at once. On that version the invariants report 15 repealed in force, 6 back matter, 1,121 headings in text, 850 missing headings, 7 paragraphs in text, 1 marker in text and 1 unread act. *Repealed in force* counts once for each of the three dates tested. Where no invariant can see the defect, the table names the test that does.
 
@@ -95,6 +96,7 @@ Each defect below has an issue, and each fix has a pull request. Each count is w
 | [#39](https://github.com/MartinBlomqvistDev/sfs-parser/issues/39) | A chapter heading with a capital `Kap.`, over three lines or waiting for a date the government has yet to set was not read | Missing chapters: 10, in three statutes outside the corpus |
 | [#40](https://github.com/MartinBlomqvistDev/sfs-parser/issues/40), [#45](https://github.com/MartinBlomqvistDev/sfs-parser/issues/45) | A lookup on a past date said that a wording was in force although the text does not state when it began, even in a year before its amending act | Unit tests of the command; the invariants do not run the lookup |
 | [#44](https://github.com/MartinBlomqvistDev/sfs-parser/issues/44) | A chapter title over four lines was cut off after the first | Offentlighets- och sekretesslagen 33 kap., outside the corpus. A unit test; no invariant reads chapter titles |
+| [#49](https://github.com/MartinBlomqvistDev/sfs-parser/issues/49) | A wording took the heading nearest above it, whatever dates the heading has | 35 provisions, 30 in skollagen and 5 in socialtjänstlagen, carried a heading that had yet to begin. A unit test; no invariant reads the dates of a heading |
 
 Fixing #6 also corrected the date of socialtjänstlagen 34 kap. 12 §. A marker above the heading of the next section had been read as the paragraph's own, so the paragraph was dated from 2027-07-01 instead of being in force now.
 

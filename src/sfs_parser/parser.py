@@ -11,6 +11,7 @@ from sfs_parser import patterns
 from sfs_parser.chapter import Chapter
 from sfs_parser.chapter_start import ChapterStart
 from sfs_parser.provision import Provision
+from sfs_parser.section_heading import SectionHeading
 from sfs_parser.statute import Statute
 
 # A chapter title that ends this way is a cross-reference fragment, not a heading.
@@ -463,7 +464,38 @@ def _opens_heading(lines: list[str], index: int) -> bool:
     return not above or above.endswith(".") or _has_marker_above(lines, index)
 
 
-def _headings_above(lines: list[str], boundary: int, floor: int) -> tuple[int, str | None]:
+def _dated_heading(lines: list[str], index: int, text: str) -> SectionHeading:
+    """Build a section heading from its text and the validity marker directly above it.
+
+    Args:
+        lines: All lines of the document.
+        index: Index of the heading's first line.
+        text: The heading, with its lines joined.
+
+    Returns:
+        The heading, dated when it has a marker.
+    """
+    heading = SectionHeading(text)
+    if not _has_marker_above(lines, index):
+        return heading
+    above = lines[index - 1].strip()
+    undetermined = patterns.UNDETERMINED_HEADING.match(above)
+    if undetermined:
+        enters = _enters_force(*undetermined.groups())
+        return heading._replace(entry_undetermined=enters, expiry_undetermined=not enters)
+    marker = patterns.VALIDITY.match(above)
+    if marker is None:
+        return heading
+    _, phrase, letter, iso, _ = marker.groups()
+    day = date.fromisoformat(iso)
+    if _enters_force(phrase, letter):
+        return heading._replace(valid_from=day)
+    return heading._replace(valid_until=day)
+
+
+def _headings_above(
+    lines: list[str], boundary: int, floor: int
+) -> tuple[int, list[SectionHeading]]:
     """Find the headings directly above a paragraph marker or a chapter's end.
 
     A heading is one or more lines that open a block. Riksdagen's text leaves out
@@ -482,10 +514,10 @@ def _headings_above(lines: list[str], boundary: int, floor: int) -> tuple[int, s
 
     Returns:
         The line index where the stack begins, which is ``boundary`` when there is
-        no heading, and the heading nearest the boundary, or None.
+        no heading, and the headings in document order.
     """
     top = boundary
-    nearest: str | None = None
+    headings: list[SectionHeading] = []
     cursor = boundary - 1
     while True:
         while cursor > floor and not lines[cursor].strip():
@@ -495,11 +527,11 @@ def _headings_above(lines: list[str], boundary: int, floor: int) -> tuple[int, s
             first -= 1
         # A block that reaches the floor is the chapter's own heading.
         if first <= floor:
-            return top, nearest
+            return top, headings[::-1]
         heading = " ".join(line.strip() for line in lines[first : cursor + 1])
         if not _reads_as_heading(heading):
-            return top, nearest
-        nearest = nearest or heading
+            return top, headings[::-1]
+        headings.append(_dated_heading(lines, first, heading))
         top = first - 1 if _has_marker_above(lines, first) else first
         cursor = top - 1
 
@@ -520,6 +552,7 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
     # Each paragraph's text ends where the headings of the next paragraph begin. The
     # last one ends above a division heading that introduces the next chapter.
     headings = [_headings_above(lines, index, start.line) for index, _ in paragraph_starts]
+    headings_so_far: list[SectionHeading] = []
 
     for offset, (paragraph_index, designation) in enumerate(paragraph_starts):
         is_final = offset + 1 == len(paragraph_starts)
@@ -536,11 +569,17 @@ def _parse_chapter(lines: list[str], start: ChapterStart, end: int) -> list[Prov
         entry_undetermined = entry_undetermined or start.entry_undetermined
         expiry_undetermined = expiry_undetermined or start.expiry_undetermined
 
-        # A heading covers every paragraph below it until the next one, so a
-        # paragraph with none directly above it inherits the one before it.
-        heading = headings[offset][1]
-        if heading is None and provisions:
-            heading = provisions[-1].heading
+        # A heading covers every paragraph below it until the next one, so the wording
+        # sits under the last heading so far that is in force when it begins to apply.
+        headings_so_far += headings[offset][1]
+        heading = next(
+            (
+                heading.text
+                for heading in reversed(headings_so_far)
+                if heading.covers(valid_from, entry_undetermined)
+            ),
+            None,
+        )
 
         text = _clean_text(block)
         renumbered_to, renumbered_by = _parse_renumbering(markers, text)
