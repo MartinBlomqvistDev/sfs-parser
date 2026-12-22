@@ -36,7 +36,7 @@ A provision is one wording of one paragraph, so a paragraph with two dated wordi
 | arbetsmiljölagen (1977:1160) | SFS 2026:1001 | 120 | 2 | 0 |
 | **Total** | | **2,153** | | **0** |
 
-Skollagen is also checked against a ground truth of eight paragraphs with eleven wordings, read from the statute text while the parser was being built. All 59 checks against it pass. [docs/METHOD.md](docs/METHOD.md#the-ground-truth) says how it was made.
+Skollagen is also checked against a ground truth of eight paragraphs with eleven wordings, read from the statute text while the parser was being built. All 59 checks against it pass. The eight paragraphs were compared by hand with the statute text on 2026-12-22. [docs/METHOD.md](docs/METHOD.md#the-ground-truth) says how the ground truth was made.
 
 On the text riksdagen served on 2026-12-21, with skollagen consolidated through SFS 2026:1636, the same invariants find no violations in 2,224 provisions. All figures and definitions are in [benchmark/RESULTS.md](benchmark/RESULTS.md).
 
