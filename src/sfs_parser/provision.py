@@ -30,7 +30,8 @@ class Provision(BaseModel):
         default=None,
         description=(
             "The section heading the paragraph sits under, e.g. 'Kvarsittning': the nearest one "
-            "above it in the chapter. None when the chapter has no heading above it."
+            "above it in the chapter that is in force on the wording's first day, or today when "
+            "the text states no first day. None when there is no such heading."
         ),
     )
     text: str = Field(description="Paragraph text with validity markers stripped")

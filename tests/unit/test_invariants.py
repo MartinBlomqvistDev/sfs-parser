@@ -161,6 +161,23 @@ class TestMissingHeadings:
         statute = Statute(sfs_number="2010:800", title="Testlag", provisions=provisions)
         assert missing_headings(statute) == ["1 kap. 6 §"]
 
+    def test_a_heading_yet_to_begin_covers_no_paragraph_in_force_today(self) -> None:
+        """Brottsbalken 26 kap. gets its first heading on a date not yet set."""
+        body = (
+            "26 kap. Om fängelse\n\n"
+            "/Rubriken träder i kraft I:den dag som regeringen bestämmer/\n"
+            "Om den tillämpliga straffskalan\n\n"
+            "1 § /Upphör att gälla U:den dag som regeringen bestämmer/\nGammal.\n\n"
+            "1 § /Träder i kraft I:den dag som regeringen bestämmer/\nNy.\n\n2 § Text.\n"
+        )
+        statute = parse_statute(_HEADER + body)
+        assert [p.heading for p in statute.provisions] == [
+            None,
+            "Om den tillämpliga straffskalan",
+            None,
+        ]
+        assert missing_headings(statute) == []
+
 
 class TestParagraphsInText:
     """The marker of one paragraph read into the text of another."""

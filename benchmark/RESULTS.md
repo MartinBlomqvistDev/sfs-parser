@@ -54,7 +54,7 @@ Dates tested for clashes and repeals: 2026-08-26, 2028-07-01, 2029-01-01.
 - **Repealed in force** counts provisions in force whose own text opens by saying that they have been repealed or renumbered, once for each date tested. Five such paragraphs on three dates count as 15.
 - **Back matter** counts provisions holding an `Övergångsbestämmelser` or `Bilaga` heading.
 - **Headings in text** counts provisions that do not end as a paragraph does, or that hold a `/Rubriken` or `/Kapitlet` line.
-- **Missing headings** counts provisions without a heading although an earlier one in the chapter has one.
+- **Missing headings** counts provisions without a heading although an earlier one in the chapter, which begins no later, has one.
 - **Paragraphs in text** counts markers of other paragraphs inside a provision, the sign of a lettered paragraph or a second wording the parser did not see.
 - **Markers in text** counts provisions whose text holds a validity marker.
 - **Unread acts** counts provisions that end with an act the parser did not read.

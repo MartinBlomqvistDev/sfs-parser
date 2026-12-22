@@ -182,7 +182,9 @@ def missing_headings(statute: Statute) -> list[str]:
     """Find provisions without a heading although an earlier one in the chapter has one.
 
     A section heading covers every paragraph below it until the next heading, so
-    once a chapter has a heading no later paragraph can lack one.
+    once a chapter has a heading no later paragraph can lack one. The exception is a
+    chapter whose first headings have yet to begin, as in brottsbalken 26 kap. A
+    provision is therefore compared only with those that begin no later than it does.
 
     Args:
         statute: The parsed statute.
@@ -191,11 +193,13 @@ def missing_headings(statute: Statute) -> list[str]:
         One description per such provision, e.g. '1 kap. 6 §'.
     """
     found: list[str] = []
-    chapters_with_heading: set[str] = set()
+    first_day_with_heading: dict[str, date] = {}
     for provision in statute.provisions:
+        begins = date.max if provision.entry_undetermined else provision.valid_from or date.min
+        earliest = first_day_with_heading.get(provision.chapter)
         if provision.heading:
-            chapters_with_heading.add(provision.chapter)
-        elif provision.chapter in chapters_with_heading:
+            first_day_with_heading[provision.chapter] = min(begins, earliest or begins)
+        elif earliest is not None and earliest <= begins:
             found.append(_address(provision.chapter, provision.paragraph))
     return found
 

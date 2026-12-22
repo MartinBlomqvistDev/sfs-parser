@@ -44,7 +44,7 @@ On the text riksdagen served on 2026-12-21, with skollagen consolidated through 
 
 Eight paragraphs of one statute are a small sample. Every provision of all six statutes is therefore also checked with ten invariants. They look for lost chapters and paragraphs, for two wordings in force on the same date, for repealed paragraphs reported as law, and for headings, markers or transitional provisions read into a paragraph. They need no ground truth, so they also run on the text riksdagen serves today. [docs/METHOD.md](docs/METHOD.md#the-invariants) defines each one.
 
-The benchmark has passed in full seven times while the parser still had defects. Three of those were in a feasibility probe in August 2026, where a check over a sample passed and a check over every provision failed. The first benchmark in this repository passed 93 of 93 checks while the parser reported five repealed or renumbered paragraphs as law in force and ended 1,121 of 2,146 provisions with the heading of the next section. Each defect led to a fix and a test, and to a new or wider invariant where one can see it. [docs/METHOD.md](docs/METHOD.md#defects-found) lists them all.
+The benchmark has passed in full eight times while the parser still had defects. Three of those were in a feasibility probe in August 2026, where a check over a sample passed and a check over every provision failed. The first benchmark in this repository passed 93 of 93 checks while the parser reported five repealed or renumbered paragraphs as law in force and ended 1,121 of 2,146 provisions with the heading of the next section. Each defect led to a fix and a test, and to a new or wider invariant where one can see it. [docs/METHOD.md](docs/METHOD.md#defects-found) lists them all.
 
 ## Quick start
 
@@ -81,7 +81,7 @@ The demo is plain HTML, CSS and JavaScript in [site/](site). It reads the parser
 - **Lookup by address only.** It does not search the text or answer questions about it.
 - **Repeal dates are unknown.** The text names the act that repealed or renumbered a paragraph but not the date it took effect, so the old address is treated as not in force on any date.
 - **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
-- **One heading per wording.** When a section heading changes on a date, a provision carries the heading nearest above it in the text, which may not be the one in force on the date asked.
+- **One heading per wording.** A wording carries the section heading in force on its first day, or today when the text states no first day. In 17 paragraphs of skollagen and two of socialtjänstlagen the heading changes on a later date while the wording stays the same. A lookup after that date shows the old heading.
 - **Some layouts are not read.** Of twelve other statutes, as served on 2026-12-21, six pass every invariant. The other six, among them brottsbalken, inkomstskattelagen and regeringsformen, have violations, described in [docs/METHOD.md](docs/METHOD.md#other-statutes). `sfs-parser parse` lists the violations of any statute and exits with 1 when there are any.
 - **Invariants only find inconsistencies.** A wrong text that is consistent with itself passes all of them.
 

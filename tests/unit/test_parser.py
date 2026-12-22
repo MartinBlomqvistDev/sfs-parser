@@ -158,7 +158,7 @@ class TestHeadingBoundaries:
         statute = parse_statute(build(body))
         nine, ten = statute.provisions
         assert nine.text == "9 § Text."
-        assert ten.heading == "Tillämpningsområde för bestämmelser om stödundervisning"
+        assert ten.heading == "Stöd i form av extra anpassningar"
 
     def test_a_heading_under_a_bare_marker_does_not_date_the_paragraph_above(self) -> None:
         """Socialtjänstlagen 34 kap. dates a heading with '/Träder i kraft .../' alone."""
@@ -607,6 +607,51 @@ class TestHeadings:
         assert [p.heading for p in statute.find("5", "12")] == [
             "Tillfällig omplacering",
             "Tillfällig omplacering",
+        ]
+
+    def test_each_wording_has_the_heading_in_force_on_its_first_day(self) -> None:
+        """Skollagen 3 kap. 5 § changes heading on the day its new wording begins."""
+        body = (
+            "3 kap. Stöd\n\n"
+            "/Rubriken upphör att gälla U:2028-07-01/\nStöd i form av extra anpassningar\n\n"
+            "/Rubriken träder i kraft I:2028-07-01/\nStödundervisning\n\n"
+            "/Rubriken träder i kraft I:2028-07-01/\n"
+            "Tillämpningsområde för bestämmelser om stödundervisning\n\n"
+            "5 § /Upphör att gälla U:2028-07-01/\nGammal. Lag (2022:146).\n\n"
+            "5 § /Träder i kraft I:2028-07-01/\nNy. Lag (2026:1242).\n"
+        )
+        statute = parse_statute(build(body))
+        assert [p.heading for p in statute.find("3", "5")] == [
+            "Stöd i form av extra anpassningar",
+            "Tillämpningsområde för bestämmelser om stödundervisning",
+        ]
+
+    def test_a_paragraph_in_force_does_not_inherit_a_heading_yet_to_begin(self) -> None:
+        """Skollagen 29 kap. 16 § sits below 15 § and its heading, which begin in 2027."""
+        body = (
+            "29 kap. Övrigt\n\nTystnadsplikt\n\n14 § Fjorton.\n\n"
+            "/Rubriken träder i kraft I:2027-01-01/\nRätt att ta del av handlingar\n\n"
+            "15 § /Träder i kraft I:2027-01-01/\nFemton.\n\n16 § Sexton.\n"
+        )
+        statute = parse_statute(build(body))
+        assert [p.heading for p in statute.provisions] == [
+            "Tystnadsplikt",
+            "Rätt att ta del av handlingar",
+            "Tystnadsplikt",
+        ]
+
+    def test_a_wording_does_not_get_a_heading_that_has_stopped_applying(self) -> None:
+        """A heading that ends on the first day of a wording does not cover it."""
+        body = (
+            "10 kap. Grundskolan\n\nUndervisning\n\n4 § Fyra.\n\n"
+            "/Rubriken upphör att gälla U:2028-07-02/\nUtvecklingssamtal\n\n"
+            "12 § /Upphör att gälla U:2028-07-02/\nGammal.\n\n"
+            "12 § /Träder i kraft I:2028-07-02/\nNy.\n"
+        )
+        statute = parse_statute(build(body))
+        assert [p.heading for p in statute.find("10", "12")] == [
+            "Utvecklingssamtal",
+            "Undervisning",
         ]
 
     def test_a_heading_covers_every_paragraph_until_the_next_one(self) -> None:
