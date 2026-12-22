@@ -17,7 +17,7 @@ from sfs_parser.statute import Statute
 _CROSS_REFERENCE_ENDINGS = (",", " eller", " och", " samt")
 
 # The most lines a chapter title runs over.
-_LONGEST_CHAPTER_TITLE = 3
+_LONGEST_CHAPTER_TITLE = 4
 
 
 def chapter_sort_key(designation: str) -> tuple[int, str]:
@@ -141,7 +141,7 @@ def _chapter_title(lines: list[str], index: int, match: re.Match[str]) -> str:
 
     The title is joined before it is tested, because its first line often ends in
     'och' or a comma, which is also how a cross-reference fragment ends. The longest
-    title, offentlighets- och sekretesslagen 36 kap., runs over three lines.
+    title found, offentlighets- och sekretesslagen 33 kap., runs over four lines.
 
     Args:
         lines: All lines of the document.
@@ -149,8 +149,7 @@ def _chapter_title(lines: list[str], index: int, match: re.Match[str]) -> str:
         match: The heading's match, whose second group is the title's first line.
 
     Returns:
-        The title. A block of more than three lines is not a heading, and gives
-        only its first line.
+        The title. A longer block is not a heading, and gives only its first line.
     """
     title = [match.group(2).strip()]
     for line in lines[index + 1 :]:
