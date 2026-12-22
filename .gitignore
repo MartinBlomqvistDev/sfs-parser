@@ -17,3 +17,6 @@ data/
 
 # Tables written by `sfs-parser export`
 exports/
+
+# Local state from wrangler
+.wrangler/
