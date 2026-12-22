@@ -1,7 +1,7 @@
 # Answer "what did this paragraph say on this date" from a parsed statute, as text
-# for the command line. The answer quotes the wording verbatim and says plainly
-# when no wording is in force, and it warns when the date is in the past, because
-# riksdagen removes a wording from the consolidation once it stops applying.
+# for the command line. The answer quotes the wording verbatim, or says that no
+# wording is in force. For a date in the past it adds a warning, because riksdagen
+# removes a wording from the consolidation once it stops applying.
 
 from datetime import date
 
@@ -10,9 +10,9 @@ from sfs_parser.provision import Provision
 from sfs_parser.statute import Statute
 
 PAST_DATE_NOTE = (
-    "Note: riksdagen removes a wording from the consolidated text once it stops "
-    "applying. For a date in the past, the wording that applied then may be missing "
-    "from this text."
+    "Note: riksdagen removes a wording from the consolidated text once it stops applying, "
+    "and seldom states when the present one began. For a date in the past, the wording "
+    "that applied then may be missing from this text."
 )
 
 
@@ -94,11 +94,11 @@ def lookup_report(
     if len(known) > 1:
         lines.append(f"Warning: {len(known)} wordings are in force on {when.isoformat()}.")
     for wording in known:
-        lines.extend(_quote(wording, title, statute.sfs_number, when))
+        lines.extend(_quote(wording, title, statute.sfs_number, when, today))
     return "\n".join(lines).rstrip()
 
 
-def _quote(wording: Provision, title: str, sfs_number: str, when: date) -> list[str]:
+def _quote(wording: Provision, title: str, sfs_number: str, when: date, today: date) -> list[str]:
     """Format one wording in force: citation, date line and verbatim text.
 
     Args:
@@ -106,11 +106,18 @@ def _quote(wording: Provision, title: str, sfs_number: str, when: date) -> list[
         title: The statute's short title.
         sfs_number: The statute's SFS number.
         when: The date asked about.
+        today: The date of the lookup.
 
     Returns:
         The lines of the quotation, ending with a blank line.
     """
-    lines = [wording.citation(title, sfs_number), f"In force on {when.isoformat()}."]
+    began_unknown = when < today and wording.valid_from is None
+    lines = [
+        wording.citation(title, sfs_number),
+        f"The text does not state when this wording began, which may be after {when.isoformat()}."
+        if began_unknown
+        else f"In force on {when.isoformat()}.",
+    ]
     if wording.heading:
         lines.append(f"Heading: {wording.heading}")
     return [*lines, "", wording.text, ""]

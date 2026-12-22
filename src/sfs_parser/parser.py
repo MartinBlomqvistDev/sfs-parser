@@ -99,9 +99,9 @@ def find_chapter_starts(lines: list[str]) -> list[ChapterStart]:
 
     One exception to the order: a chapter can be re-issued. In skollagen as
     amended through SFS 2026:1636, the old 26 a kap. stops applying on
-    2027-07-01 and a new 26 a kap. with other content enters force that day.
+    2027-07-01 and a new 26 a kap. with other content enters into force that day.
     A designation equal to the last one is accepted when a marker says the new
-    chapter enters force.
+    chapter enters into force.
 
     Args:
         lines: All lines of the document.
@@ -162,7 +162,7 @@ def _chapter_title(lines: list[str], index: int, match: re.Match[str]) -> str:
 
 
 def _enters_force(phrase: str, letter: str | None) -> bool:
-    """Return True if a validity marker says something enters force.
+    """Return True if a validity marker says something enters into force.
 
     Args:
         phrase: The marker's wording, e.g. 'Träder i kraft' or 'upphör att gälla'.
@@ -316,7 +316,7 @@ def _parse_undetermined(markers: str) -> tuple[bool, bool]:
         markers: The markers that open the provision.
 
     Returns:
-        A (entry, expiry) pair: whether the wording enters force, and whether it
+        A (entry, expiry) pair: whether the wording enters into force, and whether it
         stops applying, 'den dag som regeringen bestämmer'.
     """
     enters = [
@@ -632,7 +632,7 @@ def parse_statute(text: str) -> Statute:
     chapter_starts = find_chapter_starts(lines[:body_end])
     if not chapter_starts:
         # Many statutes have no chapters: förvaltningslagen (2017:900) has 49
-        # paragraphs and no 'kap.' anywhere. The whole body becomes one implicit
+        # paragraphs and no chapter heading. The whole body becomes one implicit
         # chapter so such documents are not parsed as empty.
         chapter_starts = [ChapterStart(_header_end(lines), "", "", None, None)]
 

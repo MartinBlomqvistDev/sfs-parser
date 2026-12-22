@@ -5,7 +5,7 @@
 [project]
 name = "sfs-parser"
 version = "0.1.0"
-description = "Parses Swedish statutes from riksdagen's open data into one row per wording of each paragraph, with the dates the wording applies"
+description = "Parses the consolidated text of Swedish statutes from riksdagen's open data into one row per wording of each paragraph, with its amending act and the dates the text states"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

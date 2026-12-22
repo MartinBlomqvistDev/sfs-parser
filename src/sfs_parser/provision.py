@@ -70,7 +70,7 @@ class Provision(BaseModel):
     entry_undetermined: bool = Field(
         default=False,
         description=(
-            "True when this wording enters force 'den dag som regeringen bestämmer'. Such a "
+            "True when this wording enters into force 'den dag som regeringen bestämmer'. Such a "
             "wording is not in force on any date, because the date is not yet set."
         ),
     )

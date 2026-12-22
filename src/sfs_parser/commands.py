@@ -55,7 +55,7 @@ def run_parse(args: argparse.Namespace, settings: Settings, today: date) -> int:
         args: Parsed arguments with ``sfs``.
         settings: The settings.
         today: The date of the run. The date-dependent invariants are tested on it
-            and on every date a wording enters force or stops applying.
+            and on every date a wording enters into force or stops applying.
 
     Returns:
         Exit code 0 when no invariant is violated, 1 when one is or when the text
