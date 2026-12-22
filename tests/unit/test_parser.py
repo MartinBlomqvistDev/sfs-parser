@@ -534,6 +534,18 @@ class TestChapterLayouts:
         assert chapter.title.startswith("Sekretess till skydd")
         assert chapter.title.endswith("i ärenden om rättshjälp, m.m.")
 
+    def test_a_title_over_four_lines_is_joined(self) -> None:
+        """Offentlighets- och sekretesslagen 33 kap. has the longest title found."""
+        body = (
+            "33 kap. Sekretess till skydd för enskild hos\n"
+            "Diskrimineringsombudsmannen, Barnombudsmannen,\n"
+            "Konsumentombudsmannen och Institutet för mänskliga\n"
+            "rättigheter, m.m.\n\n1 § Text.\n"
+        )
+        chapter = parse_statute(build(body)).chapters[0]
+        assert chapter.title.startswith("Sekretess till skydd")
+        assert chapter.title.endswith("Institutet för mänskliga rättigheter, m.m.")
+
     def test_a_chapter_can_wait_for_a_date(self) -> None:
         """Brottsbalken 27 kap. is replaced on a day the government has yet to set."""
         body = (
