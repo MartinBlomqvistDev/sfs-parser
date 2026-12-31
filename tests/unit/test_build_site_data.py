@@ -11,6 +11,7 @@ import pytest
 from benchmark.corpus import read_pinned
 from benchmark.corpus_entry import CorpusEntry
 from scripts import build_site_data
+from scripts.application_dates import load_application_dates
 from sfs_parser.settings import Settings
 
 
@@ -52,6 +53,8 @@ def test_writes_an_index_and_one_export_per_statute(
     assert all((tmp_path / statute["file"]).exists() for statute in index["statutes"])
     skollagen = next(s for s in index["statutes"] if s["sfs_number"] == "2010:800")
     assert len(skollagen["chapters"]) == 32
+    assert "2025:729" in skollagen["transitional"]
+    assert any(n["paragraph"] == "4" and n["act"] == "2025:729" for n in skollagen["notices"])
 
 
 def test_a_violation_writes_nothing(
@@ -61,4 +64,16 @@ def test_a_violation_writes_nothing(
     monkeypatch.setattr(build_site_data, "fetch_current", damaged_texts)
     assert build_site_data.build(tmp_path, date(2026, 12, 22)) == 1
     assert "gaps" in capsys.readouterr().out
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_quote_that_has_left_the_text_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An entry is read again by hand when its transitional provision changes."""
+    monkeypatch.setattr(build_site_data, "fetch_current", pinned_texts)
+    entry = load_application_dates()[0].model_copy(update={"source": "En annan bestämmelse."})
+    monkeypatch.setattr(build_site_data, "load_application_dates", lambda: [entry])
+    assert build_site_data.build(tmp_path, date(2026, 12, 22)) == 1
+    assert "En annan bestämmelse." in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []

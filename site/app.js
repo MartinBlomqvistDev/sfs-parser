@@ -1,6 +1,7 @@
 // The demo site's behaviour. It reads the files written by `sfs-parser export`,
 // one row per wording, and answers in the browser: which wording applies on a
-// date, what the others say and which words differ. Nothing is sent anywhere.
+// date, what the others say, which words differ and whether the wording is applied
+// yet. Nothing is sent anywhere.
 
 const DAY = 86_400_000;
 const START = { statute: "2010:800", chapter: "5", paragraph: "12" };
@@ -150,12 +151,12 @@ function liveText(row) {
   const act = row.amended_by ? `Lydelse enligt lag (${row.amended_by}).` : "Texten nämner ingen ändringslag.";
   const dated = row.valid_from || row.valid_to || row.valid_to_undetermined;
   const moves = row.renumbered_to ? ` Därefter får paragrafen beteckningen ${row.renumbered_to}.` : "";
-  return `${act} ${dated ? `Gäller ${period(row)}.` : "Inget slutdatum är angivet."}${moves}`;
+  return `${act} ${dated ? `I kraft ${period(row)}.` : "Inget slutdatum är angivet."}${moves}`;
 }
 
 function notLiveText(rows) {
   if (rows.some((r) => inForce(r, state.date))) {
-    return `Texten innehåller ingen lydelse som gällde den ${spoken(state.date)}. Lydelserna här kommer från senare år.`;
+    return `Texten innehåller ingen lydelse som var i kraft den ${spoken(state.date)}. Lydelserna här kommer från senare år.`;
   }
   const next = rows.filter((r) => r.valid_from && r.valid_from > state.date).map((r) => r.valid_from).sort()[0];
   const repealed = rows.find((r) => r.repealed_by);
@@ -166,11 +167,76 @@ function notLiveText(rows) {
   }
   const moved = rows.find((r) => r.renumbered_by);
   if (moved) return `Paragrafen har fått beteckningen ${moved.renumbered_to} genom lag (${moved.renumbered_by}).`;
-  const denial = `Paragrafen gäller inte den ${spoken(state.date)}.`;
+  const denial = `Paragrafen är inte i kraft den ${spoken(state.date)}.`;
   if (next) return `${denial} Den träder i kraft den ${spoken(next)}.`;
   const last = rows.filter((r) => r.valid_to && r.valid_to <= state.date).map((r) => r.valid_to).sort().at(-1);
-  if (last) return `${denial} Den gällde till och med den ${spoken(dayBefore(last))}.`;
+  if (last) return `${denial} Den var i kraft till och med den ${spoken(dayBefore(last))}.`;
   return `${denial} Regeringen har inte beslutat när den ska träda i kraft.`;
+}
+
+// A wording can be in force before it is applied, and a repealed paragraph can go
+// on being applied. The build lists both, from the transitional provisions.
+function noticeFor(live) {
+  return currentStatute().notices.find((n) => n.chapter === state.chapter
+    && n.paragraph === state.paragraph
+    && state.date < n.applies_from
+    && (live ? n.amended_by && n.amended_by === live.amended_by : !n.amended_by && state.date >= n.in_force));
+}
+
+function link(href, text) {
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.append(text);
+  return anchor;
+}
+
+function showNotice(notice, live) {
+  element("notice").hidden = !notice;
+  if (!notice) return;
+  const applies = notice.applies.replace(/(\d+) (\S+) (\d{4})/g, "$1\u00a0$2\u00a0$3");
+  const lead = document.createElement("strong");
+  const text = [];
+  if (!live) {
+    lead.append(state.paragraph ? "Paragrafen gäller fortfarande." : "Kapitlet gäller fortfarande.");
+    text.push(` ${state.paragraph ? "Den är upphävd" : "Det är upphävt"} men ska följas ${applies}.`);
+  } else if (notice.part) {
+    lead.append("En del av lydelsen används inte än.");
+    text.push(` Paragrafen har ändrats av flera lagar. Ändringen i lag (${notice.act}) ska börja användas först ${applies}. ${notice.older} i den delen. Sidan kan inte visa vilken del det är.`);
+  } else {
+    const unused = live.valid_to && live.valid_to <= notice.applies_from;
+    const end = live.valid_to === notice.applies_from ? "samma dag" : `redan den ${spoken(live.valid_to ?? notice.applies_from)}`;
+    lead.append(unused ? "Lydelsen kommer aldrig att användas." : "Lydelsen används inte än.");
+    text.push(unused
+      ? ` Den skulle ha börjat användas först ${applies} men upphör ${end}. ${notice.older}.`
+      : ` Den har trätt i kraft men ska börja användas först ${applies}. ${notice.older}.`);
+  }
+  if (notice.older_missing) {
+    text.push(` ${live && !notice.part ? "Den" : live ? "Den äldre texten" : "Texten"} finns inte längre på riksdagens webbplats`);
+    text.push(...(notice.older_url ? [", men du kan ", link(notice.older_url, "läsa den på lagen.nu"), "."] : ["."]));
+  }
+  element("notice").replaceChildren(lead, ...text);
+}
+
+// Verbatim, one folded text per act. A provision printed in two wordings is shown
+// in the one that is in force on the date.
+function showTransitional(live, notice) {
+  const provisions = currentStatute().transitional;
+  const acts = [...new Set([live?.amended_by, notice?.act])].filter((act) => provisions[act]);
+  element("transitional").replaceChildren(...acts.map((act) => {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.append(`När och för vem ändringen gäller: övergångsbestämmelser till lag (${act})`);
+    details.append(summary);
+    const marker = /\/(Träder i kraft|Upphör att gälla) [IU]:(\d{4}-\d{2}-\d{2})\/\s*/;
+    for (const block of provisions[act].split(/\n\s*\n/)) {
+      const [, kind, day] = block.match(marker) ?? [];
+      if (day && (kind === "Träder i kraft") !== (state.date >= day)) continue;
+      const paragraph = document.createElement("p");
+      paragraph.append(joinLines(block.replace(marker, "")));
+      details.append(paragraph);
+    }
+    return details;
+  }));
 }
 
 function showAddress(rows, live) {
@@ -292,7 +358,10 @@ function showLaw(rows, live) {
 function show() {
   const rows = wordings();
   const live = rows.find((row) => inForce(row, state.date) && !issuedLater(row, state.date));
+  const notice = noticeFor(live);
   showAddress(rows, live);
+  showNotice(notice, live);
+  showTransitional(live, notice);
   showSource();
   showRuler(rows, live);
   showWordings(rows, live);

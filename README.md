@@ -64,11 +64,13 @@ There are three more commands:
 - `parse` counts chapters and provisions, and checks every invariant on each date a wording changes.
 - `export --format jsonl` or `--format parquet` writes one row per wording. Parquet needs the `parquet` extra.
 
-In the export, `valid_from` is the first day a wording applies and `valid_to` the first day it no longer does. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of today or a coming date. It is not a history: an empty `valid_from` means that the text states no first day. Three kinds of row are not in force on any date, and such a query must leave them out:
+In the export, `valid_from` is the first day a wording is in force and `valid_to` is the first day it is no longer in force. That is the shape of a type 2 slowly changing dimension, so a statute can be loaded into a table and queried as of today or a future date. The export does not hold the history of the statute, because riksdagen removes old wordings from the text. An empty `valid_from` means that the text states no first day. Three kinds of row are not in force on any date. Leave them out when you query by date:
 
 - repealed paragraphs, where `repealed_by` is set
 - paragraphs that have been renumbered, where `renumbered_by` is set
 - wordings whose first day the government has yet to decide, where `valid_from_undetermined` is true
+
+Count any other row with an empty `valid_from` as already in force, or a query by date will miss it.
 
 To run the benchmark: `uv run python -m benchmark.run_benchmark`, or add `--current` to run the invariants on the text riksdagen serves today.
 
@@ -77,10 +79,13 @@ The demo is plain HTML, CSS and JavaScript in [site/](site). It reads the parser
 ## Limitations
 
 - **Not the authentic text and not legal advice.** The consolidation is made by Regeringskansliet, and the split into wordings and dates by this parser. What applies is the statute as published in Svensk författningssamling.
-- **Made for today and coming dates.** Riksdagen removes a wording from the text once it has stopped applying, and seldom states when the present one began. For a past date, a lookup can therefore show a wording that began later. The tool warns about this for every past date and quotes no wording for a year before its amending act.
+- **Made for today and future dates.** Riksdagen removes a wording from the text once it is no longer in force, and the text seldom states when the present wording entered into force. A lookup for a past date can therefore show a wording that was not in force on that date. The tool warns about this for every past date. If the date falls in a year before the act behind the wording was issued, the tool shows no text.
 - **Lookup by address only.** It does not search the text or answer questions about it.
 - **Repeal dates are unknown.** The text names the act that repealed or renumbered a paragraph but not the date it took effect, so the old address is treated as not in force on any date.
-- **Transitional provisions and annexes are not parsed.** The body of the statute ends where they begin, and their content is not available. They matter for which rules apply to a case already under way.
+- **A wording can be in force before it is applied.** An amending act can enter into force on one date and say, in its transitional provisions, that its changes are applied from a later date. Until then, the older wording is followed, but riksdagen has already removed it from the text, so the tool cannot show it. One example is SFS 2025:729, which amends skollagen (the Education Act). It entered into force on 1 July 2026, but most of it is applied to education from 1 July 2028.
+- **`lookup` and `export` only go by the dates in force.** They can return a wording that is not applied yet. They also treat a repealed paragraph as no longer in force, although the act that repealed it may say that it still applies for a time. Neither command warns in either case. `transitional_provisions` returns the transitional provisions of each act as text, without interpreting them.
+- **The demo warns about wordings that are not applied yet, but only in skollagen.** The acts are listed by hand in [scripts/application_dates.yaml](scripts/application_dates.yaml), after a reading of the transitional provisions on 31 December 2026. That day, skollagen had 1,002 wordings in force. Of these, 102 came from an act on the list and were not applied yet. Changes that are phased in by year group are not on the list, so a wording without a warning may still not apply to every pupil.
+- **Annexes are not parsed.** The text of the annexes is missing from the output.
 - **One heading per wording.** A wording carries the section heading in force on its first day, or today when the text states no first day. In 17 paragraphs of skollagen and two of socialtjänstlagen the heading changes on a later date while the wording stays the same. A lookup after that date shows the old heading.
 - **Some layouts are not read.** Of twelve other statutes, as served on 2026-12-21, six pass every invariant. The other six, among them brottsbalken, inkomstskattelagen and regeringsformen, have violations, described in [docs/METHOD.md](docs/METHOD.md#other-statutes). `sfs-parser parse` lists the violations of any statute and exits with 1 when there are any.
 - **Invariants only find inconsistencies.** A wrong text that is consistent with itself passes all of them.
