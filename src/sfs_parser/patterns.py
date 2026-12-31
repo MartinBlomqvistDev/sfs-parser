@@ -245,6 +245,16 @@ TRANSITIONAL_HEADING = re.compile(
     re.VERBOSE,
 )
 
+# The act a group of transitional provisions belongs to, alone on its line, e.g.
+# '2025:729'.
+TRANSITIONAL_ACT = re.compile(
+    r"""
+    ^\s*\d{4}:\d+  # the SFS number
+    \s*$            # nothing else on the line
+    """,
+    re.VERBOSE,
+)
+
 # An annex heading such as 'Bilaga 1' or 'Bilaga 2 /Upphör att gälla U:2028-07-02/'.
 # Annexes follow the övergångsbestämmelser in skollagen, but a statute may have
 # annexes and no transitional provisions.
