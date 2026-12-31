@@ -23,7 +23,7 @@
   <header>
     <div class="wrap">
       <h1>Vilken lydelse gäller?</h1>
-      <p class="lead">Välj en paragraf och ett datum. Sidan visar ordagrant den lydelse som är i kraft den dagen enligt riksdagens senaste text. Ibland är en ny lydelse i kraft fast den inte används än, och då gäller den äldre texten.</p>
+      <p class="lead">Välj en paragraf och ett datum. Sidan visar ordagrant den lydelse som är i kraft den dagen enligt riksdagens senaste text. Ibland har en ny text trätt i kraft men inte börjat användas. Då ska den äldre texten följas. Om du har valt skollagen står det i en ruta ovanför lagtexten. Det finns också <a href="andringar.html">en lista över kommande ändringar i skollagen</a>.</p>
       <form id="controls">
         <label class="law">Lag <select id="statute"></select></label>
         <label class="chapter" id="chapter-field">Kapitel <select id="chapter"></select></label>
@@ -36,8 +36,8 @@
   <main class="wrap">
     <h2 id="address"></h2>
     <p id="status" role="status"></p>
-    <p id="notice" hidden></p>
-    <p id="past" hidden>Riksdagen tar bort en lydelse ur texten när den har upphört att gälla, och anger sällan när den nuvarande trädde i kraft. För ett datum som har passerat kan sidan därför visa en senare lydelse än den som gällde då.</p>
+    <p id="notice" class="notice" hidden></p>
+    <p id="past" hidden>När en lydelse har upphört att gälla tar riksdagen bort den ur texten. Det står sällan när den nuvarande lydelsen trädde i kraft. För ett datum som har passerat kan sidan därför visa en senare lydelse än den som gällde då.</p>
     <noscript><p>Sidan behöver JavaScript för att visa lagtexten.</p></noscript>
 
     <div id="ruler" hidden>
@@ -51,7 +51,7 @@
 
     <article id="law" hidden>
       <h3 id="heading"></h3>
-      <div id="text"></div>
+      <div id="text" class="text"></div>
     </article>
 
     <div id="compare" hidden>
@@ -64,8 +64,8 @@
   </main>
 
   <footer class="wrap">
-    <p><strong>Den konsoliderade texten är sammanställd av Regeringskansliet. Det som gäller är lagen så som den har kungjorts i Svensk författningssamling. Uppdelningen i lydelser och datum är gjord av ett program och kan innehålla fel. Sidan ger ingen juridisk rådgivning.</strong></p>
-    <p>När en ny lydelse i skollagen är i kraft men inte används än står det i en ruta ovanför lagtexten. Rutorna bygger på övergångsbestämmelserna så som de såg ut den 31 december 2026, och senare ändringar kan sakna ruta. Att det saknas en ruta betyder inte säkert att texten gäller alla elever, eftersom vissa ändringar först bara gäller vissa årskurser. Öppna därför också övergångsbestämmelserna under paragrafen.</p>
+    <p><strong>Lagtexten är hämtad från riksdagen. Den är Regeringskansliets sammanställning, där ändringarna är inskrivna i lagen. Den officiella texten är den som har kungjorts i Svensk författningssamling, och det är den som gäller. Uppdelningen i lydelser och datum är gjord av ett program och kan innehålla fel. Ingen jurist har granskat sidan, och den ger ingen juridisk rådgivning.</strong></p>
+    <p>Rutorna finns bara för skollagen. De bygger på hur övergångsbestämmelserna såg ut den 31 december 2026, och senare ändringar kan sakna ruta. Även utan ruta kan det hända att texten inte gäller alla elever, eftersom vissa ändringar till en början bara gäller vissa årskurser. Öppna därför också övergångsbestämmelserna under paragrafen.</p>
     <p id="version"></p>
     <p>Källa: Sveriges riksdag. <a href="https://github.com/MartinBlomqvistDev/sfs-parser">Koden</a> och <a href="https://github.com/MartinBlomqvistDev/sfs-parser/blob/main/benchmark/RESULTS.md">testresultaten</a> finns på GitHub. Byggd av <a href="https://www.linkedin.com/in/martin-blomqvist">Martin Blomqvist</a>.</p>
   </footer>

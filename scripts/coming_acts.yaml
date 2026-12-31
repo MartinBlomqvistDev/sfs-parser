@@ -1,0 +1,99 @@
+# The amending acts behind the coming changes to skollagen (2010:800), for the page
+# that lists them. `topic` names what the act is about. `used` says when, or for
+# whom, the changes are applied, for an act whose transitional provisions set other
+# times than the day it enters into force.
+#
+# The entries follow from the acts and their transitional provisions as read on
+# 2026-12-31. `sources` is quoted from the provisions, and the site build stops if a
+# quote is no longer in the text. An act without an entry is listed by its number.
+
+- statute: "2010:800"
+  act: "2026:716"
+  topic: Insyn och allmänna handlingar hos enskilda huvudmän
+  used: >-
+    För den som arbetar eller har arbetat i enskilt driven verksamhet gäller den äldre
+    texten om tystnadsplikt i 29 kap. 14 § för det som hände före den 1 januari 2027.
+  sources:
+    - >-
+      För den som är eller har varit verksam i enskilt bedriven verksamhet gäller
+      29 kap. 14 § skollagen i den äldre lydelsen för förhållanden som är hänförliga
+      till tiden före ikraftträdandet.
+
+- statute: "2010:800"
+  act: "2026:1621"
+  topic: Utbildning vid särskilda ungdomshem
+
+- statute: "2010:800"
+  act: "2026:1634"
+  topic: Enskilda huvudmän, tillsyn, bidrag och personuppgifter
+  used: >-
+    En del av ändringarna börjar användas först en tid efter att lagen har trätt i kraft. Ett exempel är
+    de nya villkoren för att bli godkänd som huvudman, alltså den som driver en skola.
+    De gäller ansökningar om utbildning som startar efter den 30 juni 2028.
+  sources:
+    - >-
+      Bestämmelserna i 2 kap. 5 § i den nya lydelsen och de nya 2 a kap. 2-12 och
+      19 §§ tillämpas första gången i fråga om ansökningar om godkännande som huvudman
+      inom skolväsendet för utbildning som startar efter den 30 juni 2028.
+
+- statute: "2010:800"
+  act: "2026:1097"
+  topic: Lärares och förskollärares undervisningsuppdrag
+
+- statute: "2010:800"
+  act: "2026:1242"
+  topic: Stöd till elever
+
+- statute: "2010:800"
+  act: "2026:1636"
+  topic: Definitionen av undervisning
+
+- statute: "2010:800"
+  act: "2026:1243"
+  topic: Betyg, kursplaner och behörighet till gymnasieskolan
+  used: >-
+    I grundskolan, som då har tio årskurser, införs ändringarna i tre steg: årskurs 1-8
+    läsåret 2028/29, årskurs 9 läsåret 2029/30 och årskurs 10 läsåret 2030/31. I
+    gymnasieskolan gäller ändringarna för elever som börjar första året hösten 2028
+    eller senare. Andra skolformer har egna tider i övergångsbestämmelserna. De nya
+    behörighetsreglerna gäller antagning till gymnasieutbildning som börjar efter den
+    30 juni 2031.
+  sources:
+    - >-
+      utbildning som påbörjas höstterminen 2028 i årskurs 1-8 i grundskolan och
+      anpassade grundskolan
+    - >-
+      utbildning som påbörjas höstterminen 2028 första året i gymnasieskolan och
+      anpassade gymnasieskolan
+    - >-
+      Äldre bestämmelser gäller fortfarande för årskurs 9 och 10 i grundskolan och
+      anpassade grundskolan
+    - för läsåret 2028/29, för årskurs 10 i grundskolan och anpassade grundskolan
+    - för läsåret 2029/30
+    - >-
+      tillämpas första gången vid antagning till utbildning i gymnasieskolan som
+      påbörjas efter den 30 juni 2031
+
+- statute: "2010:800"
+  act: "2026:1244"
+  topic: Introduktionsprogram och behörighet till gymnasieskolan
+  used: >-
+    Ändringarna gäller utbildning som börjar efter den 30 juni 2031. För utbildning
+    som har börjat tidigare gäller äldre regler.
+  sources:
+    - Lagen tillämpas första gången på utbildning som påbörjas efter den 30 juni 2031.
+    - >-
+      Äldre bestämmelser gäller fortfarande för utbildning som har påbörjats före den
+      1 juli 2031
+
+- statute: "2010:800"
+  act: "2026:1245"
+  topic: Betyg i kommunal vuxenutbildning
+  used: >-
+    För utbildning på gymnasial nivå som har börjat före den 1 januari 2031 gäller äldre
+    regler.
+  sources:
+    - >-
+      Äldre bestämmelser gäller fortfarande för kommunal vuxenutbildning på gymnasial
+      nivå och kommunal vuxenutbildning som anpassad utbildning på gymnasial nivå som
+      har påbörjats före ikraftträdandet.
