@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- The coming changes to skollagen: every decided change by date, old text and new. -->
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kommande ändringar i skollagen</title>
+  <meta name="description" content="Beslutade ändringar i skollagen som ännu inte har trätt i kraft, datum för datum, med gammal och ny text.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://martinblomqvistdev.github.io/sfs-parser/andringar.html">
+  <meta property="og:title" content="Kommande ändringar i skollagen">
+  <meta property="og:description" content="Beslutade ändringar i skollagen som ännu inte har trätt i kraft, datum för datum, med gammal och ny text.">
+  <meta property="og:image" content="https://martinblomqvistdev.github.io/sfs-parser/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta property="og:image:alt" content="Två lydelser av skollagen 10 kap. 17 § om betyg i grundskolan. Till och med 1 juli 2028: Som betyg ska någon av beteckningarna A, B, C, D, E eller F användas. Från och med 2 juli 2028: Betyg betecknas med ett heltal på skalan 1-10.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="changes">
+  <header>
+    <div class="wrap">
+      <h1>Kommande ändringar i skollagen</h1>
+      <p class="lead">Här står de ändringar som är beslutade men ännu inte har trätt i kraft. Under varje datum ser du också om tidigare ändringar börjar användas då. Öppna en paragraf för att läsa den gamla och den nya texten. Du kan också <a href="./">slå upp hur en paragraf lyder ett visst datum</a>.</p>
+      <form id="controls">
+        <label>Datum <select id="date"></select></label>
+        <label>Kapitel <select id="chapter"></select></label>
+      </form>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="status" role="status"></p>
+    <p><button id="open" type="button" hidden>Öppna alla paragrafer</button> <button id="print" type="button" hidden>Skriv ut</button></p>
+    <noscript><p>Sidan behöver JavaScript för att visa ändringarna.</p></noscript>
+    <div id="dates"></div>
+  </main>
+
+  <footer class="wrap">
+    <p><strong>Lagtexten är hämtad från riksdagen. Den är Regeringskansliets sammanställning, där ändringarna är inskrivna i lagen. Den officiella texten är den som har kungjorts i Svensk författningssamling, och det är den som gäller. Uppdelningen i lydelser och datum är gjord av ett program och kan innehålla fel. Ingen jurist har granskat sidan, och den ger ingen juridisk rådgivning.</strong></p>
+    <p>Datumet i rubriken är dagen då ändringen träder i kraft. Om inget annat står börjar den också användas då. En del ändringar börjar användas senare, och andra gäller till en början bara vissa elever. Det står i lagens övergångsbestämmelser, alltså reglerna för hur man går över till den nya texten. Uppgifterna här bygger på hur bestämmelserna såg ut den 31 december 2026. Riksdagen kan också ändra en beslutad ändring innan den har trätt i kraft.</p>
+    <p id="version"></p>
+    <p>Källa: Sveriges riksdag. <a href="https://github.com/MartinBlomqvistDev/sfs-parser">Koden</a> och <a href="https://github.com/MartinBlomqvistDev/sfs-parser/blob/main/benchmark/RESULTS.md">testresultaten</a> finns på GitHub. Byggd av <a href="https://www.linkedin.com/in/martin-blomqvist">Martin Blomqvist</a>.</p>
+  </footer>
+  <script src="andringar.js" type="module"></script>
+</body>
+</html>

@@ -12,6 +12,7 @@ from benchmark.corpus import read_pinned
 from benchmark.corpus_entry import CorpusEntry
 from scripts import build_site_data
 from scripts.application_dates import load_application_dates
+from scripts.coming_acts import load_coming_acts
 from sfs_parser.settings import Settings
 
 
@@ -45,7 +46,9 @@ def test_writes_an_index_and_one_export_per_statute(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The index dates the text and names a file that exists for each statute."""
+    acts = [entry for entry in load_coming_acts() if entry.act == "2026:1244"]
     monkeypatch.setattr(build_site_data, "fetch_current", pinned_texts)
+    monkeypatch.setattr(build_site_data, "load_coming_acts", lambda: acts)
     assert build_site_data.build(tmp_path, date(2026, 12, 22)) == 0
     index = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
     assert index["fetched"] == "2026-12-22"
@@ -55,6 +58,8 @@ def test_writes_an_index_and_one_export_per_statute(
     assert len(skollagen["chapters"]) == 32
     assert "2025:729" in skollagen["transitional"]
     assert any(n["paragraph"] == "4" and n["act"] == "2025:729" for n in skollagen["notices"])
+    assert [entry["act"] for entry in skollagen["coming"]] == ["2026:1244"]
+    assert "sources" not in skollagen["coming"][0]
 
 
 def test_a_violation_writes_nothing(

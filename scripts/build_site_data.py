@@ -2,7 +2,7 @@
 # check every invariant and write each statute's export, one row per wording, to
 # site/data/ together with an index. The index also carries the transitional
 # provisions and the wordings that are in force before they are applied. A text that
-# violates an invariant, or no longer says what application_dates.yaml quotes, stops
+# violates an invariant, or no longer says what the two YAML files quote, stops
 # the build, so the site keeps its previous data instead of showing an error.
 
 import argparse
@@ -21,6 +21,7 @@ from scripts.application_dates import (
     missing_sources,
     notices,
 )
+from scripts.coming_acts import ComingAct, load_coming_acts, missing_quotes
 from sfs_parser import Statute, parse_statute
 from sfs_parser.export import export_rows, write_jsonl
 from sfs_parser.invariants import all_violations, change_dates
@@ -36,6 +37,7 @@ def index_entry(
     file: str,
     provisions: dict[str, str],
     dates: list[ApplicationDate],
+    coming: list[ComingAct],
     today: date,
 ) -> dict[str, object]:
     """Describe one statute for the site's menus.
@@ -49,6 +51,7 @@ def index_entry(
         file: Name of the export file.
         provisions: The statute's transitional provisions by act.
         dates: The statute's entries in application_dates.yaml.
+        coming: The statute's entries in coming_acts.yaml.
         today: The date of the run.
 
     Returns:
@@ -73,6 +76,7 @@ def index_entry(
         ],
         "transitional": {act: provisions[act] for act in provisions if act in acts},
         "notices": [notice.model_dump(mode="json") for notice in marked],
+        "coming": [entry.model_dump(include={"act", "topic", "used"}) for entry in coming],
     }
 
 
@@ -94,6 +98,7 @@ def build(output: Path, today: date) -> int:
     dates = [
         [d for d in load_application_dates() if d.statute == entry.sfs_number] for entry in corpus
     ]
+    coming = [[a for a in load_coming_acts() if a.statute == entry.sfs_number] for entry in corpus]
     failures = [
         f"{entry.short_title}: {name.lower()}: {item}"
         for entry, statute in zip(corpus, statutes, strict=True)
@@ -102,8 +107,10 @@ def build(output: Path, today: date) -> int:
     ]
     failures += [
         f"{entry.short_title}: {item}"
-        for entry, entries, texts_by_act in zip(corpus, dates, provisions, strict=True)
-        for item in missing_sources(entries, texts_by_act)
+        for entry, entries, acts, texts_by_act in zip(
+            corpus, dates, coming, provisions, strict=True
+        )
+        for item in missing_sources(entries, texts_by_act) + missing_quotes(acts, texts_by_act)
     ]
     if failures:
         print("\n".join(failures))
@@ -111,12 +118,12 @@ def build(output: Path, today: date) -> int:
 
     output.mkdir(parents=True, exist_ok=True)
     index = []
-    for entry, statute, entries, texts_by_act in zip(
-        corpus, statutes, dates, provisions, strict=True
+    for entry, statute, entries, acts, texts_by_act in zip(
+        corpus, statutes, dates, coming, provisions, strict=True
     ):
         file = f"sfs-{statute.sfs_number.replace(':', '-')}.jsonl"
         write_jsonl(export_rows(statute), output / file)
-        index.append(index_entry(entry, statute, file, texts_by_act, entries, today))
+        index.append(index_entry(entry, statute, file, texts_by_act, entries, acts, today))
     document = {"fetched": today.isoformat(), "statutes": index}
     (output / "index.json").write_bytes(json.dumps(document, ensure_ascii=False).encode("utf-8"))
     print(f"Wrote {sum(len(s.provisions) for s in statutes)} wordings to {output}")
