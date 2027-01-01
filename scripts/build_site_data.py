@@ -1,9 +1,10 @@
 # Build the data behind the demo site: fetch today's text of the six statutes,
 # check every invariant and write each statute's export, one row per wording, to
 # site/data/ together with an index. The index also carries the transitional
-# provisions and the wordings that are in force before they are applied. A text that
-# violates an invariant, or no longer says what the two YAML files quote, stops
-# the build, so the site keeps its previous data instead of showing an error.
+# provisions and the wordings that are in force before they are applied. support.json
+# is for the page on support for pupils. A text that violates an invariant, or has
+# changed where the YAML files describe it, stops the build, so the site keeps its
+# previous data instead of showing an error.
 
 import argparse
 import asyncio
@@ -22,6 +23,8 @@ from scripts.application_dates import (
     notices,
 )
 from scripts.coming_acts import ComingAct, load_coming_acts, missing_quotes
+from scripts.support_rules import STATUTE as SUPPORT_STATUTE
+from scripts.support_rules import current_rules, outdated, support_page
 from sfs_parser import Statute, parse_statute
 from sfs_parser.export import export_rows, write_jsonl
 from sfs_parser.invariants import all_violations, change_dates
@@ -88,8 +91,8 @@ def build(output: Path, today: date) -> int:
         today: The date of the run, printed on the site as the date of the text.
 
     Returns:
-        Exit code 0, or 1 when a statute violates an invariant or no longer contains a
-        quoted transitional provision, and nothing is written.
+        Exit code 0, or 1 when a statute violates an invariant or has changed where
+        the YAML files describe it, and nothing is written.
     """
     corpus = load_manifest()
     texts = asyncio.run(fetch_current(corpus, load_settings()))
@@ -99,6 +102,7 @@ def build(output: Path, today: date) -> int:
         [d for d in load_application_dates() if d.statute == entry.sfs_number] for entry in corpus
     ]
     coming = [[a for a in load_coming_acts() if a.statute == entry.sfs_number] for entry in corpus]
+    support = current_rules(today)
     failures = [
         f"{entry.short_title}: {name.lower()}: {item}"
         for entry, statute in zip(corpus, statutes, strict=True)
@@ -111,6 +115,12 @@ def build(output: Path, today: date) -> int:
             corpus, dates, coming, provisions, strict=True
         )
         for item in missing_sources(entries, texts_by_act) + missing_quotes(acts, texts_by_act)
+    ]
+    failures += [
+        f"{statute.sfs_number}: {item}"
+        for statute in statutes
+        if statute.sfs_number == SUPPORT_STATUTE
+        for item in outdated(support, statute)
     ]
     if failures:
         print("\n".join(failures))
@@ -126,6 +136,9 @@ def build(output: Path, today: date) -> int:
         index.append(index_entry(entry, statute, file, texts_by_act, entries, acts, today))
     document = {"fetched": today.isoformat(), "statutes": index}
     (output / "index.json").write_bytes(json.dumps(document, ensure_ascii=False).encode("utf-8"))
+    (output / "support.json").write_bytes(
+        json.dumps(support_page(support), ensure_ascii=False).encode("utf-8")
+    )
     print(f"Wrote {sum(len(s.provisions) for s in statutes)} wordings to {output}")
     return 0
 

@@ -1,0 +1,273 @@
+# What act 2026:1242 changes in the rules on support for pupils, for the page that
+# sets the old and the new rules side by side. Each group has a heading, the old and
+# the new rule in plain Swedish, and the paragraphs the reader can open below them,
+# written as chapter:paragraph. `also` lists paragraphs that the texts rest on but the
+# page does not show.
+#
+# `read` is a fingerprint of every wording of those paragraphs, with its dates, as read
+# on 2027-01-01. When riksdagen changes any of them the site build stops and prints the
+# new fingerprint: read the paragraphs again, correct the texts, then replace it.
+#
+# The old rule on early support follows the wording before act 2025:729, which is
+# applied until 1 July 2028: https://lagen.nu/2010:800/konsolidering/2025:625#K3P4
+
+- heading: Extra anpassningar och stödundervisning
+  old: >-
+    En elev som riskerar att inte nå målen ska snabbt få extra anpassningar i den vanliga
+    undervisningen. Det gäller i alla skolformer och i fritidshemmet, och lagen begränsar det
+    inte till vissa ämnen. Uppgifter om att eleven behöver stöd kan komma från skolans personal,
+    eleven eller vårdnadshavaren.
+  new: >-
+    Extra anpassningar står inte längre i skollagen. I svenska, svenska som andraspråk och
+    matematik införs stödundervisning, enskilt eller i mindre grupp. I andra ämnen finns ingen
+    stödundervisning. Där kan eleven få hjälp genom reglerna som gäller i alla ämnen: ledning
+    och stimulans, stöd vid funktionsnedsättning och särskilt stöd. De beskrivs längre ner på
+    sidan. Om en elev riskerar att inte kunna följa undervisningen och har svårt att ta till sig
+    kunskaperna i ämnet ska läraren göra en anmälan till rektorn. Rektorn ska se till att eleven
+    snabbt får stödundervisning. Rektorn får säga nej bara om det finns särskilda skäl, och ska
+    först samråda med läraren och en speciallärare eller specialpedagog. Senast en månad efter
+    starten ska skolan utvärdera stödundervisningen. Då avgör skolan om stödundervisningen ska
+    fortsätta eller om behovet av särskilt stöd ska utredas. En elev bör inte få
+    stödundervisning längre än två månader per termin.
+  notes:
+    - >-
+      Stödundervisning finns i grundskolan, anpassade grundskolan, specialskolan, sameskolan,
+      gymnasieskolan och anpassade gymnasieskolan, men inte i fritidshemmet. I anpassade
+      grundskolan och anpassade gymnasieskolan kan en elev läsa ämnen eller ämnesområden. Där
+      gäller reglerna om stödundervisning bara elever som läser ämnen.
+  paragraphs: ["3:5", "3:5 a", "3:5 b", "3:5 c"]
+  read: "4c9d62298eaf"
+
+- heading: Ledning, stimulans och stöd vid funktionsnedsättning
+  old: >-
+    Alla elever ska få den ledning och stimulans de behöver för att utvecklas så långt som
+    möjligt. En elev som på grund av en funktionsnedsättning har svårt att uppfylla
+    betygskriterierna eller motsvarande krav ska få stöd. Stödet ska så långt som möjligt
+    motverka funktionsnedsättningens konsekvenser.
+  new: >-
+    Alla elever ska fortfarande få den ledning och stimulans de behöver. Nytt är att den ska ges
+    i undervisningen och hjälpa eleverna att följa med där. Stödet vid funktionsnedsättning
+    finns också kvar, med samma syfte. Det gäller elever som på grund av funktionsnedsättningen
+    har svårt att ta till sig kunskaperna i kursplanen, ämnesplanen eller ämnesområdesplanen.
+    Betygskriterierna nämns inte längre.
+  notes:
+    - >-
+      I 1 kap. 4 § står det i dag att barn och elever ska få stöd och stimulans så att de
+      utvecklas så långt som möjligt. Den meningen tas bort. I 3 kap. 2 § står det fortfarande
+      att eleverna ska kunna utvecklas så långt som möjligt.
+  paragraphs: ["3:2", "1:4"]
+  read: "c804a4fe71a4"
+
+- heading: Anmälan till rektorn och utredning
+  old: >-
+    Särskilt stöd är till för elever som behöver mer än extra anpassningar. Om en elev riskerar
+    att inte nå målen trots extra anpassningar ska rektorn få en anmälan. Detsamma gäller om det
+    finns särskilda skäl att tro att extra anpassningar inte skulle räcka. Uppgifterna kan komma
+    från skolans personal, eleven eller vårdnadshavaren. Rektorn ska se till att behovet av
+    särskilt stöd utreds snabbt. Behovet ska utredas även när eleven har andra svårigheter i
+    skolan. Skolan ska samråda med elevhälsan, om det inte är uppenbart onödigt. Om utredningen
+    visar att eleven behöver särskilt stöd ska eleven få det.
+  new: >-
+    Läraren eller mentorn ska göra en skriftlig anmälan till rektorn om att elevens behov av
+    särskilt stöd måste utredas. Det ska ske om eleven riskerar att inte nå en viss
+    kunskapsnivå. Nivån är betyget E, eller betyget 4 för elever som får den nya betygsskalan.
+    Under ”Bra att veta” står vilka elever det är. En anmälan ska också göras om
+    stödundervisning inte bedöms räcka eller om eleven har andra svårigheter i skolan. Lagen
+    säger inte längre uttryckligen att uppgifter kan komma från eleven och vårdnadshavaren.
+    Läraren eller mentorn ska göra en anmälan om de själva bedömer att eleven riskerar att inte
+    nå nivån, oavsett vad bedömningen bygger på. Det kan till exempel vara något som du har
+    berättat. Rektorn ska fortfarande se till att behovet utreds snabbt, och eleven ska få
+    särskilt stöd om utredningen visar att det behövs. Skolan ska alltid samråda med en
+    speciallärare eller specialpedagog, och även med andra delar av elevhälsan om det inte är
+    uppenbart onödigt.
+  notes:
+    - >-
+      Den nya betygsskalan går från 1 till 10 och kommer den 2 juli 2028. I grundskolan är nivån
+      betyget 4 för elever som börjar årskurs 1 till 8 hösten 2028. Det är de som börjar skolan
+      då och de som våren 2028 går i förskoleklass till och med årskurs 6. Årskurserna får nya
+      nummer samma höst, så en elev som går i årskurs 6 våren 2028 börjar i nya årskurs 8. En
+      elev som går i årskurs 7 våren 2028 börjar i nya årskurs 9, där nivån fortfarande är
+      betyget E.
+    - >-
+      Hösten 2028 blir nivån betyget 4 också i årskurs 1 till 8 i anpassade grundskolan, årskurs
+      1 till 9 i specialskolan och hela sameskolan. I gymnasieskolan och anpassade
+      gymnasieskolan är nivån betyget 4 för elever som då börjar första året. Den är också
+      betyget 4 för elever som då börjar på ett introduktionsprogram eller ett fjärde tekniskt
+      år i gymnasieskolan. För elever som redan har kommit längre är nivån betyget E under en
+      övergångstid. För elever som inte får betyg finns en motsvarande nivå.
+    - >-
+      Den 2 juli 2028 ändras också 3 kap. 10 §, som säger hur mycket särskilt stöd en elev ska
+      få i grundskolan, anpassade grundskolan, specialskolan och sameskolan. I dag ska stödet ge
+      eleven möjlighet att nå de lägsta kraven i betygskriterierna eller motsvarande. Efter
+      ändringen ska det ge eleven möjlighet att nå minst betyget 4, eller motsvarande nivå för
+      elever som inte får betyg. Ändringen gäller från hösten 2028 för årskurs 1 till 8 i
+      grundskolan och anpassade grundskolan, årskurs 1 till 9 i specialskolan och hela
+      sameskolan.
+    - >-
+      På en resursskola, alltså en skola som bara tar emot elever i behov av särskilt stöd, ska
+      alla elever få särskilt stöd. Om skolan bedömer att stödet till nyanlända räcker för en
+      elev gäller inte reglerna om utredning och åtgärdsprogram. Så är det redan i dag. Den 1
+      juli 2028 flyttas reglerna till egna paragrafer.
+  paragraphs: ["3:7", "3:8 a", "3:8 b"]
+  also: ["3:8", "3:10"]
+  read: "9ed28afe2bce"
+
+- heading: Mindre grupp och enskild undervisning
+  old: >-
+    Särskilt stöd ska ges i elevens vanliga grupp, om inte någon regel säger något annat. I
+    grundskolan, anpassade grundskolan, specialskolan och sameskolan krävs särskilda skäl för
+    att ge stödet enskilt eller i en särskild undervisningsgrupp, alltså en annan grupp än
+    elevens vanliga.
+  new: >-
+    Lagen säger inte längre att särskilt stöd ska ges i elevens vanliga grupp. Stödet får ges i
+    en mindre undervisningsgrupp, enskilt eller på något annat sätt som passar elevens behov.
+    Kravet på särskilda skäl i grundskolan, anpassade grundskolan, specialskolan och sameskolan
+    tas bort.
+  paragraphs: ["3:8", "3:11"]
+  read: "b0398f7d8b57"
+
+- heading: Åtgärdsprogram
+  old: >-
+    En elev som ska få särskilt stöd ska ha ett åtgärdsprogram. Där står vad eleven behöver, hur
+    skolan ska ge stödet, när stödet ska följas upp och utvärderas och vem som ansvarar för det.
+    Eleven och vårdnadshavaren ska få möjlighet att vara med när programmet tas fram. Rektorn
+    måste själv besluta om distansundervisning. I grundskolan, anpassade grundskolan,
+    specialskolan och sameskolan måste rektorn också själv besluta om anpassad studiegång och om
+    stöd enskilt eller i en särskild undervisningsgrupp. Om utredningen visar att eleven inte
+    behöver särskilt stöd ska rektorn, eller den som rektorn har utsett, besluta att det inte
+    blir något åtgärdsprogram.
+  new: >-
+    Programmet ska innehålla samma saker som i dag, och eleven och vårdnadshavaren ska få
+    möjlighet att vara med. Rektorn får låta någon annan besluta om stöd enskilt eller i mindre
+    grupp. Det är nytt i grundskolan, anpassade grundskolan, specialskolan och sameskolan.
+    Distansundervisning och anpassad studiegång måste rektorn även i fortsättningen besluta om
+    själv. Om eleven inte behöver särskilt stöd ska det precis som i dag finnas ett beslut om
+    att det inte blir något åtgärdsprogram.
+  paragraphs: ["3:9"]
+  read: "a624137bd611"
+
+- heading: Anpassad studiegång och distansundervisning
+  old: >-
+    I grundskolan, anpassade grundskolan, specialskolan och sameskolan kan en elev få anpassad
+    studiegång. Då kan eleven få andra ämnen, andra mål eller en annan fördelning av
+    undervisningstiden (timplan) än det som annars gäller. Rektorn får besluta om det när stödet
+    inte går att anpassa tillräckligt bra efter elevens behov. Utbildningen ska ändå vara så
+    likvärdig som möjligt med den som andra elever får. Särskilt stöd kan också ges som
+    distansundervisning, högst en termin åt gången.
+  new: >-
+    Anpassad studiegång finns även i fortsättningen bara i grundskolan, anpassade grundskolan,
+    specialskolan och sameskolan. Rektorn får besluta om anpassad studiegång först när alla
+    andra möjligheter till särskilt stöd är prövade eller bedöms olämpliga. Innan rektorn
+    beslutar ska eleven och vårdnadshavaren få veta vilka konsekvenser beslutet får.
+    Utbildningen ska fortfarande vara så likvärdig som möjligt med den som andra elever får.
+    Särskilt stöd kan fortfarande ges som distansundervisning, högst en termin åt gången.
+  notes:
+    - >-
+      Både före och efter ändringen ska den anpassade studiegången i grundskolan, specialskolan
+      och sameskolan läggas upp så att eleven så långt som möjligt kan bli behörig till
+      gymnasieskolans nationella program.
+    - >-
+      Villkoren för distansundervisning som särskilt stöd är desamma före och efter den 1 juli
+      2028. De står i 22 kap. 5-7 §§. Distansundervisningen är till för elever som har
+      dokumenterade medicinska, psykiska eller sociala problem och därför inte kan delta i den
+      ordinarie undervisningen.
+    - >-
+      I grundskolan, anpassade grundskolan, specialskolan och sameskolan ska alla andra
+      möjligheter till särskilt stöd vara prövade eller bedömas som olämpliga. Där måste
+      vårdnadshavaren gå med på distansundervisningen, och den får bara användas i de ämnen som
+      räknas upp i 22 kap. 6 §. I lågstadiet krävs dessutom synnerliga skäl, ett mycket strängt
+      krav.
+    - >-
+      I gymnasieskolan och anpassade gymnasieskolan är det i stället eleven som måste gå med på
+      distansundervisningen.
+  paragraphs: ["3:12", "3:11 a"]
+  also: ["22:5", "22:6", "22:7"]
+  read: "e4e8f09051ab"
+
+- heading: Överklagande
+  old: >-
+    Ett åtgärdsprogram går att överklaga till Skolväsendets överklagandenämnd. Det går också att
+    överklaga ett beslut om att det inte blir något åtgärdsprogram. I grundskolan, anpassade
+    grundskolan, specialskolan och sameskolan går det dessutom att överklaga beslut om anpassad
+    studiegång och om särskilt stöd enskilt eller i en särskild undervisningsgrupp.
+  new: >-
+    Precis som i dag går det att överklaga ett åtgärdsprogram, ett beslut om att det inte blir
+    något åtgärdsprogram och ett beslut om anpassad studiegång. Beslut om stöd enskilt eller i
+    mindre grupp går däremot inte längre att överklaga för sig. Sådant stöd beslutas i
+    åtgärdsprogrammet, så det är åtgärdsprogrammet du överklagar.
+  notes:
+    - >-
+      När nämnden prövar ett beslut om åtgärdsprogram kan den godkänna beslutet eller upphäva
+      det, men inte själv ändra det. Om beslutet upphävs ska rektorn vid behov pröva frågan på
+      nytt. Det gäller både före och efter den 1 juli 2028.
+    - >-
+      Ett nej från rektorn till stödundervisning går inte att överklaga till nämnden.
+  paragraphs: ["28:16"]
+  also: ["3:9", "3:11", "3:12"]
+  read: "6ba083d495cf"
+
+- heading: Tester och tidigt stöd
+  old: >-
+    I förskoleklassen och lågstadiet finns en garanti för tidiga stödinsatser i svenska, svenska
+    som andraspråk och matematik. I förskoleklassen använder skolan ett nationellt
+    kartläggningsmaterial. I lågstadiet används nationella bedömningsstöd och nationella prov.
+    Om de tyder på att en elev inte kommer att nå målen ska skolan göra en särskild bedömning.
+    Om även den visar en risk ska skolan snabbt planera extra anpassningar eller göra en anmälan
+    till rektorn. Stödet ska följas upp i slutet av förskoleklassen och i slutet av lågstadiet,
+    och elevens nästa lärare ska få resultatet.
+  new: >-
+    Garantin försvinner. I början av höstterminen ska skolan i stället göra standardiserade
+    tester för att hitta elever som behöver stöd i läsning, skrivning eller matematik. I
+    grundskolan görs de i årskurs 1, 2, 3, 5 och 8 enligt den nya numreringen. Det motsvarar
+    dagens förskoleklass och årskurs 1, 2, 4 och 7. Samma årskurser gäller i anpassade
+    grundskolan för elever som läser ämnen. I specialskolan görs testerna i årskurs 1, 2, 3, 6
+    och 9 och i sameskolan i årskurs 1, 2, 3 och 5. Om ett test visar att eleven behöver mer än
+    ledning, stimulans och stöd vid funktionsnedsättning ska skolan snabbt planera
+    stödundervisning eller göra en anmälan till rektorn. Kravet på uppföljning i slutet av
+    förskoleklassen och lågstadiet försvinner.
+  notes:
+    - >-
+      Sammanfattningen under ”Till och med 30 juni 2028” bygger på den text som skolan följer i
+      dag. När du öppnar 3 kap. 4, 4 a och 4 b §§ visas däremot en text som aldrig kommer att
+      användas. Den skulle ha börjat användas den 1 juli 2028, men de nya reglerna ersätter den
+      samma dag. Hänvisa därför inte till den. I rutan ovanför den finns en länk till texten som
+      skolan följer i dag.
+    - >-
+      Hösten 2028 får grundskolan tio årskurser. Förskoleklassen ersätts av en ny årskurs 1, och
+      de andra årskurserna får ett nummer högre än i dag.
+  paragraphs: ["3:4", "3:4 a", "3:4 b"]
+  read: "bb3e573f6c60"
+
+- heading: Mobil och annan elektronik som stöd
+  old: >-
+    En elev får använda mobil eller liknande i undervisningen om det är en extra anpassning
+    eller särskilt stöd. Det är också tillåtet när läraren ger instruktioner om det. Om det
+    finns särskilda skäl kan rektorn eller en lärare tillåta det för en enskild elev även i
+    andra fall.
+  new: >-
+    En elev får använda mobil eller liknande i undervisningen om det är stöd vid en
+    funktionsnedsättning eller särskilt stöd enligt ett åtgärdsprogram. Det är också tillåtet om
+    läraren bedömer att det behövs vid stödundervisning. Reglerna om lärarens instruktioner och
+    om särskilda skäl är desamma som i dag.
+  notes:
+    - >-
+      Redan i dag ska skolan samla in elevernas mobiler när skoldagen börjar. Det gäller i
+      grundskolan, anpassade grundskolan, specialskolan, sameskolan, fritidshemmet och öppen
+      fritidsverksamhet, och i förskoleklassen så länge den finns kvar. Rektorn eller en lärare
+      får göra undantag, till exempel när mobilen behövs som stöd. Det står i 5 kap. 4 §, som
+      inte ändras den 1 juli 2028.
+  paragraphs: ["5:4 a"]
+  also: ["5:4"]
+  read: "11c3829e7dbc"
+
+- heading: Mentor i gymnasieskolan
+  old: >-
+    Varje elev i gymnasieskolan och anpassade gymnasieskolan ska ha en mentor. Mentorn ska vara
+    uppmärksam på tecken på att eleven behöver stöd och då snabbt berätta det för den personal
+    som berörs.
+  new: >-
+    Mentorn ska precis som i dag vara uppmärksam på tecken på att eleven behöver stöd och
+    berätta det för den personal som berörs. Nytt är att mentorn ska vända sig direkt till
+    rektorn med en anmälan när elevens behov av särskilt stöd måste utredas.
+  paragraphs: ["15:19 a", "18:19 a"]
+  read: "d1a5d0a1e00c"

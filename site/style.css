@@ -88,11 +88,14 @@ del { color: var(--muted); }
 #compare select { max-width: 100%; padding: 0.2rem 0; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: #fff; color: inherit; font: inherit; }
 #removed { vertical-align: -0.15em; margin-right: 0.3rem; }
 
-/* The list of coming changes: a line per paragraph, two texts side by side. */
+/* The pages that list changes: a line per paragraph, two texts side by side. */
 .changes form { grid-template-columns: 16rem minmax(0, 32rem); }
 .changes #status { margin-top: 1.6rem; }
 .changes section { margin-top: 2.6rem; }
+#hint { margin-top: 1.6rem; }
 .changes section > div { max-width: 42rem; }
+.changes section > .pair { max-width: none; }
+#rules section > p { max-width: 46rem; }
 .changes h2 { padding-top: 0.7rem; border-top: 6px solid var(--ink); margin: 0 0 0.6rem; }
 .changes section h3 { margin: 1.8rem 0 0.4rem; }
 .change { max-width: none; margin: 0; border-bottom: 1px solid var(--ink); }
@@ -100,6 +103,7 @@ del { color: var(--muted); }
 .change .kind { color: var(--muted); white-space: nowrap; }
 .change .kind::before { content: "("; }
 .change .kind::after { content: ")"; }
+.changes .pair h3 { margin-top: 0.6rem; }
 .pair { display: grid; gap: 0 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); margin-bottom: 0.9em; }
 h4 { margin: 0.6rem 0 0.8rem; font-size: 1.0625rem; font-weight: 700; }
 h5 { margin: 0 0 0.35em; font-size: 1.0625rem; font-weight: 700; }
@@ -117,10 +121,18 @@ footer.wrap { margin-top: 3.5rem; padding-bottom: 2.5rem; }
   .date { order: -1; }
 }
 @media print {
-  form, button { display: none; }
-  header { padding: 0 0 1rem; }
+  @page { margin: 1.5cm; }
+  html { font-size: 11.5px; }
+  .wrap { padding: 0; }
+  .changes section { margin-top: 1.6rem; }
+  .change summary { padding: 0.3rem 0; }
+  form, button, #hint, .change .lookup { display: none; }
+  header { padding: 1rem 1.2rem 0.2rem; }
   ins { print-color-adjust: exact; }
   .pair { grid-template-columns: 1fr 1fr; }
+  #rules section > p { max-width: none; }
+  #rules section > p, #rules section > .pair, .change:not([open]) { break-inside: avoid; }
+  h2, h3, h4, h5, summary { break-after: avoid; }
 }
 @media (max-width: 480px) {
   .changes form { grid-template-columns: minmax(0, 1fr); }
